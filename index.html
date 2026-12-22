@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mano Verde</title>
+<meta name="claude:search" content="Juego 3D relajante de jardinería en español, estilo simulador de Roblox. La persona visita casas, poda el pasto, quita maleza, corta árboles, siembra y riega, cobra por cada jardín, mejora ocho herramientas y colecciona plantas raras en su vivero. Tiene 24 jardines en 6 zonas, mascotas y misiones. También: jardinero, lawn mowing, gardening tycoon.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1c7a45">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-moneda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f0a91b"/><circle cx="12" cy="11" r="9" fill="#ffd23f"/><path d="M12 5.5v11M14.8 8.2c-.6-.9-1.600-1.300-2.800-1.300-1.700 0-2.900.8-2.900 2.100 0 2.900 5.900 1.300 5.900 4.200 0 1.300-1.300 2.100-3 2.100-1.300 0-2.400-.5-3-1.400" fill="none" stroke="#9a6200" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="i-composta" viewBox="0 0 24 24"><path d="M3 14h18l-2 7H5z" fill="#8f6032"/><path d="M4 14c1-4 4-6 8-6s7 2 8 6z" fill="#5d4029"/><path d="M12 9c0-4 2-6 6-6 0 4-2 6-6 6zM12 10c0-3-2-5-5-5 0 3 2 5 5 5z" fill="#5cb04a"/></symbol>
+<symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.100l1.400-7L2 9.300l7-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></symbol>
+<symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="M9 3.500V18M15 6v14.500" stroke="currentColor" stroke-width="2.200"/></symbol>
+<symbol id="i-tienda" viewBox="0 0 24 24"><path d="M4 11v9h16v-9M2.500 9L5 4h14l2.500 5c0 1.600-1.200 2.500-2.400 2.500S16.700 10.600 16.700 9c0 1.600-1.200 2.500-2.350 2.500S12 10.600 12 9c0 1.600-1.200 2.500-2.350 2.500S7.300 10.600 7.300 9c0 1.600-1.200 2.500-2.400 2.500S2.500 10.600 2.500 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.500 20v-5h5v5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-herbario" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="2.300" fill="currentColor"/><path d="M12 6.200c-1.500-4 1.500-4 0 0M14.200 7.800c3.600-2.300 4.300.7 0 .7M13.400 10.400c1.200 4-1.700 3.600-1.400.4M10.600 10.400c-1.200 4 1.700 3.600 1.400.4M9.800 7.800c-3.600-2.300-4.300.7 0 .7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M12 13v8M12 20c-1-3-3.500-4-6-4 0 3 2.500 4.500 6 4zM12 20c1-3 3.500-4 6-4 0 3-2.500 4.500-6 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-misiones" viewBox="0 0 24 24"><path d="M6 4h12v17H6z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="M9 2.500h6V6H9z" fill="currentColor"/><path d="M9 11l1.500 1.500L13 10M9 16.500l1.500 1.500 2.500-2.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="16" cy="7" r="2.800" fill="none" stroke="currentColor" stroke-width="2.300"/><circle cx="8" cy="17" r="2.800" fill="none" stroke="currentColor" stroke-width="2.300"/></symbol>
+<symbol id="i-casa" viewBox="0 0 24 24"><path d="M3.500 11.500L12 4l8.500 7.500M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 20v-5h4v5" fill="currentColor"/></symbol>
+<symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" stroke-width="2.500"/><path d="M15.500 15.500L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-candado" viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 019 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></symbol>
+<symbol id="i-salto" viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 19l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<canvas id="lienzo" aria-label="Jardín en 3D"></canvas>
+<div id="cargando">Preparando el jardín…</div>
+
+<main id="portada" hidden>
+  <h1>Mano Verde</h1>
+  <p>Deja bonito cada jardín del pueblo, a tu ritmo.</p>
+  <div class="fila"><button id="b-jugar" class="bt grande amarillo">Jugar</button><button id="b-nueva" class="bt grande claro" hidden>Partida nueva</button></div>
+</main>
+
+<div id="hud" hidden>
+  <div id="sup">
+    <div id="dinero"><span class="pil" title="Dinero"><svg><use href="#i-moneda"/></svg><b id="v-monedas">0</b></span><span class="pil" title="Composta para tu vivero"><svg><use href="#i-composta"/></svg><b id="v-composta">0</b></span>
+      <span class="pil nivel" title="Reputación"><i id="v-nivel">1</i><span><b id="v-titulo">Aprendiz</b><span class="barra"><span id="v-xp"></span></span></span></span></div>
+    <nav id="menu" aria-label="Menú">
+      <button data-p="mapa"><svg><use href="#i-mapa"/></svg><span>Trabajos</span></button><button data-p="tienda"><svg><use href="#i-tienda"/></svg><span>Tienda</span></button><button data-p="herbario"><svg><use href="#i-herbario"/></svg><span>Herbario</span></button><button data-p="misiones"><svg><use href="#i-misiones"/></svg><span>Misiones</span><em id="pt-mis" hidden></em></button><button data-p="ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
+    </nav>
+  </div>
+  <section id="tareas" aria-label="Tareas del jardín"></section>
+  <section id="guia" hidden><p id="guia-t"></p></section>
+  <div id="avisos" aria-live="polite"></div>
+  <div id="hallazgo" hidden></div>
+  <button id="accion" hidden></button>
+  <div id="pie"><div id="bolsa"><span>Mochila</span><span class="barra"><span id="v-bolsa"></span></span><b id="v-bolsat"></b></div><div id="barra" role="toolbar" aria-label="Herramientas"></div></div>
+  <div id="tactil"><button id="b-rastrear" aria-label="Mostrar lo que falta"><svg><use href="#i-buscar"/></svg></button><button id="b-saltar" aria-label="Saltar"><svg><use href="#i-salto"/></svg></button><button id="b-usar">Usar</button></div>
+  <div id="palanca" hidden><i></i></div>
+</div>
+<div id="flotantes" aria-hidden="true"></div>
+<div id="velo" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="p-tit" tabindex="-1"><div class="toldo"></div><header><h2 id="p-tit"></h2><span class="pil" id="p-din"><svg><use href="#i-moneda"/></svg><b></b></span><button id="p-x" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></header><div id="p-tabs" role="tablist"></div><div id="p-cuerpo"></div></section></div>
+
+<script src="js/lib/three.min.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/modelos.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/jardin.js"></script>
+<script src="js/vivero.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/ui.js"></script>
+<script>MV.iniciar();</script>
+</body>
+</html>
