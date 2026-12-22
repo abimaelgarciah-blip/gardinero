@@ -1,11 +1,11 @@
 {
   "name": "mano-verde",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Juego 3D relajante de jardinería para el navegador",
   "scripts": {
     "start": "npx --yes http-server -c-1 .",
     "test": "node tests/economia.js",
-    "test:jardines": "for z in 0 1 2 3 4 5; do node tests/navegador.js $z || exit 1; done"
+    "test:todo": "node tests/todo.js"
   }
 }

@@ -64,12 +64,14 @@ var MV = {};
     flores:   { n: 'Plantar flores', h: 'pala' },
     riego:    { n: 'Regar', h: 'regadera' }
   };
-  MV.RADIO = [1.05, 1.25, 1.5, 1.8, 2.2, 2.7];       // alcance de herramientas de suelo
+  MV.RADIO = [0.95, 1.15, 1.4, 1.7, 2.1, 2.6];       // alcance de herramientas de suelo
+  MV.RADIO_PODA = [0.7, 0.82, 0.95, 1.1, 1.35, 1.7]; // la podadora corta poco más que su propio ancho
+  MV.alcance = (id, n) => (id === 'podadora' ? MV.RADIO_PODA : MV.RADIO)[n - 1];
   MV.VEL_PODA = [0.82, 0.88, 0.95, 1.05, 1.3, 1.5];  // velocidad al empujar o montar
   MV.potencia = niv => Math.pow(1.8, niv - 1);
-  MV.CADENCIA = [0.44, 0.42, 0.38, 0.26, 0.2, 0.16];
+  MV.CADENCIA = [0.62, 0.58, 0.52, 0.3, 0.23, 0.17];
 
-  MV.costoHerr = (id, nivel) => redondo(130 * Math.pow(4, nivel - 2) * MV.herr[id].f);
+  MV.costoHerr = (id, nivel) => redondo(370 * Math.pow(4.1, nivel - 2) * MV.herr[id].f);
   function redondo(n) { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; }
 
   // ------------------------------------------------------------------- equipo
@@ -77,7 +79,7 @@ var MV = {};
     mochila: { n: 'Mochila', costo: [0, 90, 380, 1500, 6200, 25000], val: [100, 180, 320, 550, 900, 1500],
       niv: ['Morral de tela', 'Mochila escolar', 'Mochila de campo', 'Mochila reforzada', 'Mochila industrial', 'Mochila infinita'],
       txt: v => 'Carga ' + v + ' de desechos' },
-    botas: { n: 'Botas', costo: [0, 110, 450, 1800, 7200, 29000], val: [6, 6.6, 7.2, 7.9, 8.6, 9.4],
+    botas: { n: 'Botas', costo: [0, 110, 450, 1800, 7200, 29000], val: [4.4, 4.8, 5.3, 5.8, 6.4, 7],
       niv: ['Tenis gastados', 'Botas de hule', 'Botas de cuero', 'Botas ligeras', 'Botas de montaña', 'Botas del viento'],
       txt: v => 'Velocidad ' + v.toFixed(1) },
     camioneta: { n: 'Camioneta', costo: [0, 200, 800, 3200, 13000, 52000], val: [0, 10, 20, 32, 45, 60],
@@ -85,25 +87,26 @@ var MV = {};
       txt: v => '+' + v + ' % en cada pago' }
   };
 
-  // ----------------------------------------------------------------- mascotas
+  // ---------------------------------------------------------------- ayudantes
   MV.MASCOTAS = [
-    { id: 'gallina', n: 'Gallina Pepa', costo: 450, tarea: 'maleza', txt: 'Arranca maleza por su cuenta' },
-    { id: 'perro', n: 'Perro Canelo', costo: 2200, tarea: 'hojas', txt: 'Junta montones de hojas' },
-    { id: 'cabra', n: 'Cabra Lola', costo: 9000, tarea: 'pasto', txt: 'Se come el pasto alto' },
-    { id: 'pato', n: 'Pato Tláloc', costo: 34000, tarea: 'riego', txt: 'Riega lo que está seco' },
-    { id: 'gato', n: 'Gato Bigotes', costo: 110000, tarea: null, suerte: 1, txt: 'Duplica las semillas raras que aparecen' }
+    { id: 'gallina', n: 'Robot desherbador', costo: 450, tarea: 'maleza', txt: 'Arranca maleza por su cuenta' },
+    { id: 'perro', n: 'Robot recolector', costo: 2200, tarea: 'hojas', txt: 'Junta las hojas caídas' },
+    { id: 'cabra', n: 'Robot podador', costo: 9000, tarea: 'pasto', txt: 'Corta el pasto alto' },
+    { id: 'pato', n: 'Robot aspersor', costo: 34000, tarea: 'riego', txt: 'Riega lo que está seco' },
+    { id: 'gato', n: 'Dron explorador', costo: 110000, tarea: null, suerte: 1, txt: 'Duplica las semillas raras que aparecen' }
   ];
 
   // ------------------------------------------------------------ ropa (estética)
+  MV.PERSONAJES = [{ id: 'jardinero', n: 'Jardinero' }, { id: 'jardinera', n: 'Jardinera' }];
   MV.GORROS = [
     { id: 'paja', n: 'Sombrero de paja', costo: 0 }, { id: 'gorra', n: 'Gorra roja', costo: 150 },
-    { id: 'flores', n: 'Corona de flores', costo: 900 }, { id: 'vaquero', n: 'Sombrero vaquero', costo: 4000 },
-    { id: 'copa', n: 'Sombrero de copa', costo: 18000 }, { id: 'corona', n: 'Corona real', costo: 90000 }
+    { id: 'pescador', n: 'Gorro de lona', costo: 900 }, { id: 'vaquero', n: 'Sombrero vaquero', costo: 4000 },
+    { id: 'panama', n: 'Sombrero panamá', costo: 18000 }, { id: 'safari', n: 'Sombrero de expedición', costo: 90000 }
   ];
   MV.OVEROLES = [
-    { id: 'azul', n: 'Mezclilla', c: '#3f6fb5', costo: 0 }, { id: 'verde', n: 'Verde hoja', c: '#3d8f4a', costo: 100 },
-    { id: 'rojo', n: 'Rojo granero', c: '#c8452f', costo: 100 }, { id: 'rosa', n: 'Bugambilia', c: '#d8478f', costo: 600 },
-    { id: 'morado', n: 'Jacaranda', c: '#7d57c9', costo: 600 }, { id: 'negro', n: 'Noche', c: '#33373f', costo: 2500 }
+    { id: 'azul', n: 'Mezclilla', c: '#48607f', costo: 0 }, { id: 'verde', n: 'Verde olivo', c: '#566140', costo: 100 },
+    { id: 'rojo', n: 'Terracota', c: '#8a4a34', costo: 100 }, { id: 'rosa', n: 'Vino', c: '#6d3040', costo: 600 },
+    { id: 'morado', n: 'Caqui', c: '#9a8156', costo: 600 }, { id: 'negro', n: 'Grafito', c: '#34373c', costo: 2500 }
   ];
 
   // -------------------------------------------------------------- plantas raras
@@ -158,69 +161,90 @@ var MV = {};
   MV.PARCELAS_INI = 6; MV.PARCELAS_MAX = 16;
   MV.costoParcela = n => redondo(220 * Math.pow(1.9, n - MV.PARCELAS_INI));
 
-  // --------------------------------------------------------- zonas y trabajos
+  // ------------------------------------------ mundos, episodios, etapas y fases
+  // 6 mundos × 3 episodios × 3 etapas = 54 jardines. Cada episodio es una propiedad con su cliente.
+  // Cada jardín se trabaja en fases: al cerrar una se abre la siguiente.
+  MV.FASES = [
+    { n: 'Limpieza', t: ['maleza', 'hojas', 'arboles'] },
+    { n: 'Forma', t: ['pasto', 'arbustos'] },
+    { n: 'Vida', t: ['siembra', 'flores', 'riego'] }
+  ];
+  MV.faseDe = tarea => MV.FASES.findIndex(f => f.t.includes(tarea));
+  MV.BONO_FASE = 0.06;
+  // episodio: [nombre, cliente, persona, historia, [frase de cada etapa]]
   MV.ZONAS = [
-    { id: 'girasoles', n: 'Barrio Los Girasoles', txt: 'Casitas de suburbio con cerca blanca', pago: 160 },
-    { id: 'colonial', n: 'Villa Colonial', txt: 'Patios con fuente, teja y bugambilias', pago: 640 },
-    { id: 'lago', n: 'Residencial del Lago', txt: 'Casas modernas con alberca y palmeras', pago: 2500 },
-    { id: 'zen', n: 'Colina Zen', txt: 'Estanques, cerezos y faroles de piedra', pago: 9500 },
-    { id: 'selva', n: 'Selva Esmeralda', txt: 'Cabañas entre palmas y hojas gigantes', pago: 36000 },
-    { id: 'palacio', n: 'Jardines del Palacio', txt: 'Topiarios, estatuas y fuentes reales', pago: 135000 }
+    { id: 'girasoles', n: 'Barrio Los Girasoles', txt: 'Casas de suburbio con cerca blanca', pago: 160, ep: [
+      ['La casa de doña Lupita', 'Doña Lupita', 'senora', 'Vive sola desde hace años y el jardín se le fue de las manos. El domingo vienen sus nietos.', ['El pasto ya les llega a las rodillas a mis nietos.', 'Quedó muy bien. Ahora faltan los arbustos de la entrada.', 'Vienen todos el domingo. Que no quede ni una hoja.']],
+      ['El patio de don Beto', 'Don Beto', 'senor', 'Un árbol seco cayó en la última tormenta y dejó el patio lleno de hoyos y hojas.', ['Ese árbol seco me quita el sueño. Túmbalo, por favor.', 'Donde estaba el árbol sólo hay tierra. Hay que resembrar.', 'Ya casi parece el patio de cuando nos casamos.']],
+      ['La escuela de la maestra Irma', 'Maestra Irma', 'joven', 'La escuela del barrio reabre en primavera y quiere un jardín para dar clase al aire libre.', ['Los niños merecen algo mejor que este terreno.', 'Quiero flores que podamos cuidar entre todos.', 'Mañana es la inauguración. Todo el barrio va a venir.']] ] },
+    { id: 'colonial', n: 'Villa Colonial', txt: 'Patios con fuente, teja y bugambilias', pago: 640, ep: [
+      ['El patio de la abuela', 'Señora Carmela', 'senora', 'Heredó la casona familiar con todo y diez años de abandono.', ['El patio de mi abuela merece volver a brillar.', 'Encontré fotos viejas: así de verde estaba.', 'Este año la fiesta del pueblo será aquí.']],
+      ['Posada El Quinqué', 'Don Evaristo', 'senor', 'La posada perdió huéspedes porque el patio parece un terreno baldío.', ['Los huéspedes desayunan mirando esa maleza.', 'Ya hay reservas otra vez. Sigamos.', 'Viene una revista de viajes. Que se vea de postal.']],
+      ['Museo del Barro', 'Directora Elisa', 'elegante', 'El museo abre su sala nueva y la entrada todavía es una selva.', ['Nadie encuentra la puerta del museo.', 'Las piezas nuevas llegan esta semana.', 'Inauguramos con el gobernador. Es tu trabajo más visible.']] ] },
+    { id: 'lago', n: 'Residencial del Lago', txt: 'Casas modernas con alberca y palmeras', pago: 2500, ep: [
+      ['Líneas limpias', 'Arquitecta Renata', 'elegante', 'Diseñó su propia casa y ahora quiere un jardín a la altura.', ['Pasto parejo y setos rectos. Nada más.', 'Me gusta. Vamos con las jardineras.', 'Van a fotografiar la casa para un premio.']],
+      ['La fiesta de los Villaseñor', 'Señor Villaseñor', 'formal', 'Organizan la fiesta del verano y la alberca está rodeada de hojas.', ['No se ve ni el borde de la alberca.', 'Vienen cien invitados. Hay que apurarse sin correr.', 'Esta noche es la fiesta. Deja todo impecable.']],
+      ['El muelle del capitán', 'Capitán Ruiz', 'senor', 'Pasó medio año navegando. El jardín del club náutico también quedó a la deriva.', ['Regresé y no reconocí el muelle.', 'Los socios empiezan a sonreír.', 'La regata termina aquí. Que nos envidien desde el agua.']] ] },
+    { id: 'zen', n: 'Colina Zen', txt: 'Estanques, cerezos y faroles de piedra', pago: 9500, ep: [
+      ['Las nubes del señor Mori', 'Señora Mori', 'senora', 'Su padre podaba los arbustos con forma de nube. Nadie más aprendió a hacerlo.', ['Mi padre decía que primero se escucha al jardín.', 'Esa nube quedó como las suyas.', 'Hoy cumpliría noventa años. Hagámoslo por él.']],
+      ['Casa de Té Hana', 'Señorita Hana', 'joven', 'La casa de té abre con los cerezos en flor. Faltan pocos días.', ['Los cerezos no esperan a nadie.', 'Escucha: ya se oye el agua del estanque.', 'Hoy servimos el primer té. Todo debe estar en calma.']],
+      ['Templo del Viento', 'Maestro Kenji', 'senor', 'El jardín del templo tiene trescientos años y lleva tres sin cuidados.', ['Cuida cada rincón, aunque nadie lo mire.', 'El trabajo paciente se nota sin decirlo.', 'Termina lo que empezó hace trescientos años.']] ] },
+    { id: 'selva', n: 'Selva Esmeralda', txt: 'Cabañas entre palmas y hojas gigantes', pago: 36000, ep: [
+      ['La cabaña de la doctora', 'Doctora Inés', 'joven', 'Estudia orquídeas, pero la selva ya entró a su cabaña.', ['La maleza me estudia a mí.', 'Ya puedo llegar al laboratorio sin machete.', 'Voy a presentar una especie nueva. Ayúdame a recibirlos.']],
+      ['El sendero perdido', 'Guía Tadeo', 'senor', 'El sendero que llevaba al mirador desapareció bajo las hojas.', ['El sendero está aquí abajo, lo juro.', 'Ya pasan los primeros visitantes.', 'Mañana lo recorren cien personas.']],
+      ['Hotel Colibrí', 'Gerente Lucía', 'elegante', 'Un hotel entre los árboles que quiere selva, pero que se pueda caminar.', ['Selva sí, pero con orden.', 'Volvieron los colibríes. Es buena señal.', 'Reabrimos con el hotel lleno. Es el encargo del año.']] ] },
+    { id: 'palacio', n: 'Jardines del Palacio', txt: 'Topiarios, estatuas y fuentes reales', pago: 135000, ep: [
+      ['La Orquesta de Verano', 'Director Salas', 'formal', 'La orquesta tocará al aire libre entre los rosales, si es que quedan rosales.', ['Aquí tocaremos. Por ahora sólo cantan los grillos.', 'La acústica mejora con setos bien cortados.', 'Hoy es el ensayo general.']],
+      ['La Embajada Real', 'Embajadora Vidal', 'elegante', 'La recepción de gala es formal. El jardín también debe serlo.', ['El protocolo empieza en la entrada.', 'Cada topiario representa a un país.', 'Las delegaciones llegan al atardecer.']],
+      ['El Gran Palacio', 'Condesa Amalia', 'senora', 'El jardín más importante del país espera a alguien capaz de devolverle la vida.', ['Los topiarios parecen ovejas. No deberían.', 'Hacía décadas que no veía florecer este rosal.', 'Este jardín llevará tu nombre.']] ] }
   ];
-  const CLIENTES = [
-    [['Doña Lupita', 'Mis nietos vienen el domingo y el pasto ya les llega a las rodillas.'],
-     ['Don Beto', 'El árbol del vecino tiró todas sus hojas en mi patio, ¡otra vez!'],
-     ['Familia Ortega', 'El perro dejó hoyos en el pasto. Hay que resembrar.'],
-     ['Maestra Irma', 'Quiero flores nuevas para cuando pasen mis alumnos.']],
-    [['Señora Carmela', 'El patio de mi abuela merece volver a brillar.'],
-     ['Posada El Quinqué', 'Los huéspedes desayunan aquí. Que se vea de postal.'],
-     ['Don Evaristo', 'Hace diez años que nadie toca este jardín.'],
-     ['Museo del Barro', 'Inauguramos pronto y la entrada es una selva.']],
-    [['Arq. Renata', 'Líneas limpias, por favor. Pasto parejo y setos rectos.'],
-     ['Los Villaseñor', 'Hay fiesta en la alberca este fin de semana.'],
-     ['Capitán Ruiz', 'Paso medio año navegando. Ya se nota.'],
-     ['Club del Lago', 'Los socios se quejan del jardín del muelle.']],
-    [['Maestro Kenji', 'Un jardín tranquilo hace una mente tranquila.'],
-     ['Casa de Té Hana', 'Los cerezos florecen pronto, prepáralo con calma.'],
-     ['Señora Mori', 'Mi padre podaba estos arbustos como nubes.'],
-     ['Templo del Viento', 'Cuida cada rincón, aunque nadie lo mire.']],
-    [['Dra. Inés', 'Estudio orquídeas, pero la maleza estudia mi cabaña.'],
-     ['Hotel Colibrí', 'Selva sí, pero que se pueda caminar.'],
-     ['Guía Tadeo', 'El sendero desapareció bajo las hojas.'],
-     ['Refugio Jaguar', 'Necesitamos sombra nueva y árboles sanos.']],
-    [['Condesa Amalia', 'Los topiarios parecen ovejas. No deberían.'],
-     ['Embajada Real', 'La recepción es formal. El pasto también debe serlo.'],
-     ['Orquesta de Verano', 'Tocaremos al aire libre, entre rosales.'],
-     ['El Palacio', 'Este es el jardín más importante del país.']]
-  ];
-  const ORDEN = ['podadora', 'azadon', 'tijeras', 'rastrillo', 'hacha', 'semillas', 'regadera', 'pala'];
-  // Zona 1 presenta las tareas poco a poco; después van todas.
-  const TAREAS_Z1 = [['pasto', 'maleza', 'arbustos'], ['pasto', 'maleza', 'arbustos', 'hojas', 'arboles'],
-    ['pasto', 'maleza', 'hojas', 'siembra', 'riego'], ['pasto', 'maleza', 'arbustos', 'hojas', 'arboles', 'siembra', 'flores', 'riego']];
+  MV.EPISODIOS = 3; MV.ETAPAS = 3; MV.POR_MUNDO = 9;
+  const TODAS = ['maleza', 'hojas', 'arboles', 'pasto', 'arbustos', 'siembra', 'flores', 'riego'];
+  // El primer mundo presenta las tareas poco a poco; después van todas.
+  const TAREAS_M1 = [['maleza', 'pasto'], ['maleza', 'pasto', 'arbustos'], ['maleza', 'hojas', 'pasto', 'arbustos'], ['hojas', 'arboles', 'pasto', 'arbustos'], ['maleza', 'pasto', 'siembra', 'riego'],
+    ['maleza', 'hojas', 'arboles', 'pasto', 'arbustos', 'siembra', 'riego'], ['maleza', 'pasto', 'arbustos', 'flores', 'riego'], TODAS, TODAS];
+  const req = (tareas, z) => { const r = {}; tareas.forEach(t => r[MV.TAREAS[t].h] = z + 1); return r; };
   MV.trabajo = function (z, j) {
-    const t = (z * 4 + j) / 23; // 0 al principio, 1 en el palacio
-    const tareas = z === 0 ? TAREAS_Z1[j] : Object.keys(MV.TAREAS);
-    const req = {};
-    ORDEN.forEach((h, i) => { if (tareas.includes(MV.herr[h].tarea)) req[h] = Math.max(1, i < (j + 1) * 2 ? z + 1 : z); });
-    const L = (a, b) => Math.round(MV.lerp(a, b, t));
+    const ep = Math.floor(j / 3), et = j % 3, gran = j === 8, t = Math.min(1, (z * 9 + j) / 50), E = MV.ZONAS[z].ep[ep], tareas = z === 0 ? TAREAS_M1[j] : TODAS, L = (a, b) => Math.round(MV.lerp(a, b, t) * (gran ? 1.1 : 1));
     return {
-      z, j, id: z + '-' + j, cliente: CLIENTES[z][j][0], frase: CLIENTES[z][j][1], tareas, req,
-      W: L(21, 38), H: L(19, 32),
-      maleza: L(7, 24), arbustos: L(4, 15), arboles: L(1, 6), parches: L(2, 5), hojas: L(2, 7), flores: L(6, 22),
-      pago: Math.round(MV.ZONAS[z].pago * (1 + 0.28 * j)), xp: Math.round(40 * Math.pow(1.6, z) * (1 + 0.15 * j)),
-      dureza: Math.pow(1.8, z)
+      z, j, ep, et, gran, id: z + '-' + j, titulo: E[0], cliente: E[1], persona: E[2], historia: E[3], frase: E[4][et], tareas, req: req(tareas, z), casa: ep, sitio: z * 100 + ep,
+      W: L(18, 34) + (z === 5 ? 1 : 0), H: L(18, 29),
+      maleza: L(7, 22), arbustos: L(4, 14), arboles: L(1, 5), parches: L(2, 5), hojas: L(2, 7), flores: L(6, 22),
+      pago: Math.round(MV.ZONAS[z].pago * (1 + 0.08 * j) * (gran ? 2 : 1)), xp: Math.round(26 * Math.pow(1.6, z) * (1 + 0.08 * j) * (gran ? 2 : 1)),
+      dureza: Math.pow(1.8, z),
+      equipo: et === 0 && ep > 0 || gran ? { [gran ? 'camioneta' : ep === 1 ? 'mochila' : 'botas']: Math.min(6, z + 2) } : {}
     };
   };
+  // Encargos rápidos: jardines chicos que se renuevan, para juntar dinero cuando haga falta.
+  const VECINOS = ['Familia Ortega', 'Señor Nava', 'Doña Chole', 'Los Medina', 'Señora Paz', 'Don Neto', 'Familia Lozano', 'Vecina Mari', 'Señor Quiroz', 'Los Beltrán', 'Doña Tere', 'Familia Arce'];
+  const RAPIDOS = [['Desyerbe y poda', ['maleza', 'pasto']], ['Poda y setos', ['pasto', 'arbustos']], ['Limpieza de otoño', ['hojas', 'pasto']], ['Rescate de patio', ['maleza', 'hojas', 'arbustos']], ['Pasto nuevo', ['maleza', 'siembra', 'riego']], ['Jardineras en flor', ['maleza', 'flores', 'riego']], ['Árboles secos', ['arboles', 'hojas', 'pasto']]];
+  MV.encargo = function (z, s) {
+    const r = MV.rng(s * 131 + z * 17 + 5), k = RAPIDOS[Math.floor(r() * RAPIDOS.length)], u = r(), tareas = k[1], t = z / 5, L = (a, b) => Math.round(MV.lerp(a, b, t));
+    return { z, j: -1, ep: Math.floor(r() * 3), et: 0, rapido: true, s, id: 'r-' + z + '-' + s, titulo: k[0], cliente: VECINOS[Math.floor(r() * VECINOS.length)], persona: ['senora', 'senor', 'joven', 'formal', 'elegante'][Math.floor(r() * 5)], historia: '', frase: ['¿Tienes un rato? Es un jardín chico.', 'Me hablaron muy bien de tu trabajo.', 'Con dejarlo decente me conformo.'][Math.floor(r() * 3)], tareas, req: req(tareas, z), casa: Math.floor(r() * 3), sitio: s,
+      W: z === 5 ? 22 : 15 + Math.floor(u * 3), H: z === 5 ? 21 : 16 + Math.floor(u * 2), maleza: L(9, 16), arbustos: L(5, 9), arboles: L(2, 3), parches: L(3, 4), hojas: L(3, 5), flores: L(8, 14),
+      pago: Math.round(MV.ZONAS[z].pago * (0.7 + 0.25 * r())), xp: Math.round(14 * Math.pow(1.6, z)), dureza: Math.pow(1.8, z), equipo: {} };
+  };
+  MV.trabajoDe = function (id) { let m = /^r-([0-5])-(\d+)$/.exec(id); if (m) return MV.encargo(+m[1], +m[2]); m = /^([0-5])-([0-8])$/.exec(id); return m ? MV.trabajo(+m[1], +m[2]) : null; };
   MV.faltantes = (trab, niveles) => Object.keys(trab.req).filter(h => niveles[h] < trab.req[h]);
+  MV.faltaEquipo = (trab, equipo) => Object.keys(trab.equipo).filter(k => equipo[k] < trab.equipo[k]);
+
+  // ---- viajar a otro mundo: hay que terminar el anterior, mejorar todas las herramientas y pagar la licencia
+  MV.licencia = z => redondo(MV.ZONAS[z - 1].pago * 7);
+  MV.mundoAbierto = (z, p) => z === 0 || !!p.licencias[z];
+  MV.requisitos = function (z, p) {
+    if (!z) return []; const n = MV.HERR.filter(h => p.herr[h.id] >= z + 1).length, l = MV.licencia(z), falta = MV.HERR.filter(h => p.herr[h.id] < z + 1);
+    return [
+      { k: 'historia', t: 'Terminar ' + MV.ZONAS[z - 1].ep[2][0] + ', el gran encargo de ' + MV.ZONAS[z - 1].n, ok: !!p.hechos[(z - 1) + '-8'] },
+      { k: 'herr', t: 'Las 8 herramientas en nivel ' + (z + 1) + ' (llevas ' + n + ')', ok: n === 8, costo: falta.reduce((s, h) => { for (let q = p.herr[h.id] + 1; q <= z + 1; q++) s += MV.costoHerr(h.id, q); return s; }, 0), ir: falta[0] && falta[0].id },
+      { k: 'licencia', t: 'Pagar la licencia de trabajo', ok: MV.mundoAbierto(z, p), costo: MV.mundoAbierto(z, p) ? 0 : l }
+    ];
+  };
+  MV.puedeViajar = (z, p) => MV.mundoAbierto(z - 1, p) && !MV.mundoAbierto(z, p) && MV.requisitos(z, p).slice(0, 2).every(q => q.ok);
+  MV.etapaAbierta = (z, j, p) => MV.mundoAbierto(z, p) && (j === 0 || !!p.hechos[z + '-' + (j - 1)]);
   MV.PAGO_REPETIR = 0.6;
   MV.VALOR_DESECHO = z => 0.35 * Math.pow(2.85, z);
   MV.BONO_GNOMO = z => Math.round(MV.ZONAS[z].pago * 0.2);
   MV.estrellas = p => p >= 0.999 ? 3 : p >= 0.93 ? 2 : p >= 0.75 ? 1 : 0;
-  MV.zonaAbierta = function (z, hechos) {
-    if (z === 0) return true;
-    let n = 0; for (let j = 0; j < 4; j++) if (hechos[(z - 1) + '-' + j]) n++;
-    return n >= 3;
-  };
 
   // ------------------------------------------------------ reputación y misiones
   MV.xpPara = niv => Math.round(70 * Math.pow(niv, 1.75));
@@ -235,6 +259,7 @@ var MV = {};
     { k: 'cosecha', n: [5, 12, 25], t: n => 'Cosecha ' + n + ' flores en tu vivero' },
     { k: 'semilla', n: [2, 4, 8], t: n => 'Encuentra ' + n + ' semillas en jardines' },
     { k: 'perfecto', n: [1, 2, 4], t: n => n === 1 ? 'Termina un jardín al 100 %' : 'Termina ' + n + ' jardines al 100 %' },
+    { k: 'rapido', n: [2, 4, 7], t: n => 'Cumple ' + n + ' encargos rápidos' },
     { k: 'desecho', n: [200, 600, 1500], t: n => 'Descarga ' + n + ' de desechos en la camioneta' }
   ];
   MV.premioMision = (dif, zonaMax) => Math.round(MV.ZONAS[zonaMax].pago * [0.3, 0.6, 1.1][dif]);
@@ -264,21 +289,29 @@ var MV = {};
   MV.nuevaPartida = function () {
     const niv = {}; MV.HERR.forEach(h => niv[h.id] = 1);
     return {
-      v: 1, monedas: 0, composta: 0, xp: 0, nivel: 1, herr: niv, equipo: { mochila: 1, botas: 1, camioneta: 1 },
-      hechos: {}, repes: 0, gnomos: {}, semillas: { margarita: 2 }, album: {}, parcelas: [], nParcelas: MV.PARCELAS_INI,
-      mascotas: [], mascota: null, gorros: ['paja'], gorro: 'paja', overoles: ['azul'], overol: 'azul',
+      v: 2, monedas: 0, composta: 0, xp: 0, nivel: 1, herr: niv, equipo: { mochila: 1, botas: 1, camioneta: 1 },
+      hechos: {}, licencias: {}, encargos: [], nEnc: 0, repes: 0, gnomos: {}, semillas: { margarita: 2 }, album: {}, parcelas: [], nParcelas: MV.PARCELAS_INI,
+      mascotas: [], mascota: null, gorros: ['paja'], gorro: 'paja', overoles: ['azul'], overol: 'azul', persona: 'jardinero',
       misiones: [], tienda: { turno: 0, vendidas: [] }, sucursales: 0, total: 0,
       stats: {}, curso: null, visto: {}, ajustes: { sonido: true, musica: true, auto: false, calidad: 'auto', sens: 1 }
     };
   };
-  // Completa campos que falten al cargar una partida de una versión anterior.
+  // Completa campos que falten y convierte las partidas de la primera versión (24 jardines en 6 zonas).
   MV.migrar = function (d) {
     const b = MV.nuevaPartida();
-    if (!d || typeof d !== 'object' || d.v !== 1) return null;
+    if (!d || typeof d !== 'object' || (d.v !== 1 && d.v !== 2)) return null;
     const r = Object.assign({}, b, d);
     ['herr', 'equipo', 'ajustes', 'tienda'].forEach(k => r[k] = Object.assign({}, b[k], d[k]));
+    if (d.v === 1) {
+      const v = d.hechos || {}, h = {}; r.licencias = {}; r.curso = null; r.v = 2;
+      for (let z = 0; z < 6; z++) { const e = [0, 1, 2, 3].map(j => v[z + '-' + j]).filter(Boolean); if (!e.length) break; if (z) r.licencias[z] = 1; const n = e.length >= 3 ? 9 : e.length * 2; for (let j = 0; j < n; j++) h[z + '-' + j] = Math.min(3, Math.max(...e)); if (e.length < 3) break; }
+      r.hechos = h; r.misiones = []; r.gnomos = {}; const G = { flores: 'pescador', copa: 'panama', corona: 'safari' }; r.gorros = (r.gorros || []).map(g => G[g] || g); r.gorro = G[r.gorro] || r.gorro;
+    }
     if (!isFinite(r.monedas) || r.monedas < 0) r.monedas = 0;
     MV.HERR.forEach(h => r.herr[h.id] = MV.clamp(r.herr[h.id] | 0, 1, MV.NIVEL_MAX));
+    ['mochila', 'botas', 'camioneta'].forEach(k => r.equipo[k] = MV.clamp(r.equipo[k] | 0, 1, 6));
+    if (!Array.isArray(r.encargos)) r.encargos = []; r.encargos = r.encargos.filter(e => e && e.z >= 0 && e.z < 6 && MV.mundoAbierto(e.z, r));
+    if (!MV.GORROS.some(g => g.id === r.gorro)) r.gorro = 'paja'; if (!MV.PERSONAJES.some(q => q.id === r.persona)) r.persona = 'jardinero';
     return r;
   };
   MV.bonoAlbum = function (album) {

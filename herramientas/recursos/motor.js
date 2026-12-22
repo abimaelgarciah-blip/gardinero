@@ -1,0 +1,13 @@
+import * as T3 from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import * as BGU from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { N8AOPass } from 'n8ao';
+import { Tree } from './ez/lib/index.js';
+import { TreePreset as PRE } from './ez/lib/presets/index.js';
+export default Object.assign({}, T3, { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass, SMAAPass, RoundedBoxGeometry, BGU, N8AOPass, EzTree: Tree, EzPreset: PRE });
