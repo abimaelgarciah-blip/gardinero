@@ -23,6 +23,7 @@
 <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="16" cy="7" r="2.800" fill="none" stroke="currentColor" stroke-width="2.300"/><circle cx="8" cy="17" r="2.800" fill="none" stroke="currentColor" stroke-width="2.300"/></symbol>
 <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3.500 11.500L12 4l8.500 7.500M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 20v-5h4v5" fill="currentColor"/></symbol>
 <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" stroke-width="2.500"/><path d="M15.500 15.500L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-paso" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-candado" viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 019 0v3" fill="none" stroke="currentColor" stroke-width="2.600"/><rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></symbol>
@@ -53,9 +54,10 @@
   <div id="hallazgo" hidden></div>
   <button id="accion" hidden></button>
   <div id="pie"><div id="bolsa"><span>Mochila</span><span class="barra"><span id="v-bolsa"></span></span><b id="v-bolsat"></b></div><div id="barra" role="toolbar" aria-label="Herramientas"></div></div>
-  <div id="tactil"><button id="b-rastrear" aria-label="Mostrar lo que falta"><svg><use href="#i-buscar"/></svg></button><button id="b-saltar" aria-label="Saltar"><svg><use href="#i-salto"/></svg></button><button id="b-usar">Usar</button></div>
+  <div id="tactil"><button id="b-rastrear" aria-label="Mostrar lo que falta"><svg><use href="#i-buscar"/></svg></button><button id="b-ritmo" aria-label="Paso continuo" aria-pressed="false"><svg><use href="#i-paso"/></svg></button><button id="b-saltar" aria-label="Saltar"><svg><use href="#i-salto"/></svg></button><button id="b-usar">Usar</button></div>
   <div id="palanca" hidden><i></i></div>
 </div>
+<div id="poda" hidden></div>
 <div id="flotantes" aria-hidden="true"></div>
 <div id="velo" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="p-tit" tabindex="-1"><header><h2 id="p-tit"></h2><span class="pil" id="p-din"><svg><use href="#i-moneda"/></svg><b></b></span><button id="p-x" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></header><div id="p-tabs" role="tablist"></div><div id="p-cuerpo"></div></section></div>
 
@@ -70,6 +72,7 @@
 <script src="js/jardin.js"></script>
 <script src="js/vivero.js"></script>
 <script src="js/juego.js"></script>
+<script src="js/poda.js"></script>
 <script src="js/ui.js"></script>
 <script>MV.iniciar();</script>
 </body>

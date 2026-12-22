@@ -95,27 +95,28 @@
   function controles() {
     const cv = $('#lienzo');
     addEventListener('keydown', e => {
-      if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Escape') { if (MV.ui.abierto) MV.ui.cerrar(); else if (corriendo) MV.ui.abrir('ajustes'); return; }
-      if (MV.ui.abierto || !corriendo) return; const k = e.code; tec[k] = true; MV.audio.iniciar();
+      if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Escape') { if (MV.Poda.activa) MV.Poda.salir(); else if (MV.ui.abierto) MV.ui.cerrar(); else if (corriendo) MV.ui.abrir('ajustes'); return; }
+      if (MV.ui.abierto || !corriendo) return; const k = e.code; tec[k] = true; MV.audio.iniciar(); if (MV.Poda.activa) { if (/^Arrow|Space/.test(k)) e.preventDefault(); return; }
       if (/^Digit[1-8]$/.test(k)) { const l = MV.ui.enBarra(); if (l[+k[5] - 1]) equipar(l[+k[5] - 1]); }
       if (k === 'KeyE' && !e.repeat) MV.interactuar(); if (k === 'KeyQ' && !e.repeat) MV.rastrear(); if (k === 'KeyM' && !e.repeat) MV.ui.abrir('mapa'); if (k === 'KeyT' && !e.repeat) MV.ui.abrir('tienda');
-      if (k === 'Space') { saltar(); } if (/^Arrow|Space/.test(k)) e.preventDefault();
+      if (k === 'KeyC' && !e.repeat) MV.ritmo(); if (k === 'Space') { saltar(); } if (/^Arrow|Space/.test(k)) e.preventDefault();
     });
     addEventListener('keyup', e => tec[e.code] = false); addEventListener('blur', () => { for (const k in tec) tec[k] = false; usar = false; });
     cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('pointerdown', e => {
-      MV.audio.iniciar(); if (!corriendo) return; document.activeElement && document.activeElement.blur && document.activeElement.blur(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      MV.audio.iniciar(); if (!corriendo) return; document.activeElement && document.activeElement.blur && document.activeElement.blur(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (MV.Poda.activa) { if (e.pointerType === 'touch') MV.ui.modoTactil(true); MV.Poda.baja(e); return; }
       if (e.pointerType === 'touch') { MV.ui.modoTactil(true); if (pal.id === null && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.3) { pal.id = e.pointerId; pal.x = e.clientX; pal.y = e.clientY; pal.dx = pal.dy = 0; MV.ui.palanca(pal.x, pal.y, 0, 0); return; } ded[e.pointerId] = [e.clientX, e.clientY]; return; }
       MV.ui.modoTactil(false); ded[e.pointerId] = [e.clientX, e.clientY]; if (e.button === 0) usar = true;
     });
     cv.addEventListener('pointermove', e => {
+      if (MV.Poda.activa) { MV.Poda.mueve(e); return; }
       if (e.pointerId === pal.id) { let dx = (e.clientX - pal.x) / 52, dy = (e.clientY - pal.y) / 52; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } pal.dx = dx; pal.dy = dy; MV.ui.palanca(pal.x, pal.y, dx, dy); return; }
       const d = ded[e.pointerId]; if (!d) return; const ids = Object.keys(ded), s = MV.p.ajustes.sens;
       if (ids.length > 1) { d[0] = e.clientX; d[1] = e.clientY; const a = ded[ids[0]], b = ded[ids[1]], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pellizco) camara.d = MV.clamp(camara.d * pellizco / q, 3, 16); pellizco = q; return; }
       camara.yaw -= (e.clientX - d[0]) * 0.0055 * s; camara.pitch = MV.clamp(camara.pitch + (e.clientY - d[1]) * 0.004 * s, 0.05, 1.3); d[0] = e.clientX; d[1] = e.clientY;
     });
-    const fin = e => { if (e.pointerId === pal.id) { pal.id = null; pal.dx = pal.dy = 0; MV.ui.palanca(null); } delete ded[e.pointerId]; pellizco = 0; if (e.pointerType !== 'touch') usar = false; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
-    cv.addEventListener('wheel', e => { e.preventDefault(); camara.d = MV.clamp(camara.d * (1 + Math.sign(e.deltaY) * 0.09), 3, 16); }, { passive: false });
+    const fin = e => { MV.Poda.sube(e); if (e.pointerId === pal.id) { pal.id = null; pal.dx = pal.dy = 0; MV.ui.palanca(null); } delete ded[e.pointerId]; pellizco = 0; if (e.pointerType !== 'touch') usar = false; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+    cv.addEventListener('wheel', e => { e.preventDefault(); if (MV.Poda.activa) { MV.Poda.girar(Math.sign(e.deltaY) * 0.25); return; } camara.d = MV.clamp(camara.d * (1 + Math.sign(e.deltaY) * 0.09), 3, 16); }, { passive: false });
     const bu = $('#b-usar'); bu.addEventListener('pointerdown', e => { e.preventDefault(); MV.audio.iniciar(); usarTac = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bu.addEventListener(n, () => usarTac = false)); bu.addEventListener('contextmenu', e => e.preventDefault());
     $('#b-saltar').addEventListener('pointerdown', e => { e.preventDefault(); saltar(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { MV.guardar(); MV.audio.pausa(); } else { MV.audio.sigue(); reloj = performance.now(); } }); addEventListener('pagehide', MV.guardar);
@@ -123,11 +124,14 @@
   function saltar() { if (j.y <= 0.001 && j.pose !== 'monta') { j.vy = 3.9; j.y = 0.01; MV.audio.fx('paso'); } }
   MV.rastrear = () => { rastreo = 5; marcar(); MV.audio.fx('clic'); };
   function marcar() { if (!MV.mundo || !MV.mundo.esJardin) { marcas.count = 0; return; } MV._mk = MV.mundo.faltantes(j.herr); }
-  MV.interactuar = function () { const z = MV.zona; if (!z) return; MV.audio.fx('clic'); if (z.id === 'camion') MV.descargar(); else if (z.id === 'cliente') { const m = MV.mundo; if (MV.estrellas(m.avance()) > 0) MV.ui.abrir('entregar'); else MV.ui.habla(m.trab.cliente, m.trab.frase); } else if (z.id === 'comprar') { const c = MV.costoParcela(MV.p.nParcelas); if (MV.gastar(c)) { MV.p.nParcelas++; MV.mundo.refrescar(); MV.audio.fx('compra'); MV.guardar(); } else MV.ui.aviso('Te faltan $' + MV.dinero(c - MV.p.monedas)); } else if (z.id === 'parcela') MV.ui.abrir('parcela', z.i); else MV.ui.abrir(z.id); };
+  MV.interactuar = function () { const z = MV.zona; if (!z) return; if (z.id === 'poda') { darForma(z.o); return; } MV.audio.fx('clic'); if (z.id === 'camion') MV.descargar(); else if (z.id === 'cliente') { const m = MV.mundo; if (MV.estrellas(m.avance()) > 0) MV.ui.abrir('entregar'); else MV.ui.habla(m.trab.cliente, m.trab.frase); } else if (z.id === 'comprar') { const c = MV.costoParcela(MV.p.nParcelas); if (MV.gastar(c)) { MV.p.nParcelas++; MV.mundo.refrescar(); MV.audio.fx('compra'); MV.guardar(); } else MV.ui.aviso('Te faltan $' + MV.dinero(c - MV.p.monedas)); } else if (z.id === 'parcela') MV.ui.abrir('parcela', z.i); else MV.ui.abrir(z.id); };
+
+  // acerca la cámara al arbusto para darle forma a mano
+  function darForma(o) { usar = usarTac = false; for (const k in ded) delete ded[k]; pal.id = null; pal.dx = pal.dy = 0; for (const k in tec) tec[k] = false; MV.ritmo(false); j.vel = j.vg = 0; j.usa = j.sw = 0; if (!MV.Poda.abrir(o)) return; anillo.visible = false; marcas.count = 0; rastreo = 0; }
 
   // ------------------------------------------------------------ cambio de mundo
   function ponerMundo(m) {
-    if (MV.mundo) { esc.remove(MV.mundo.group); MV.mundo.destruir(); par.forEach(p => p.v = Math.min(p.v, 0.001)); } MV.mundo = m; esc.add(m.group); j.x = m.inicio[0]; j.z = m.inicio[1]; j.y = 0; j.dir = PI; camara.yaw = 0; camara.pitch = 0.36; MV.zona = null; orbita = null; rastreo = 0; marcas.count = 0; MV._mk = null; MV.ponerClima(m.clima); if (pet) { pet.x = j.x - 1.4; pet.z = j.z + 0.6; pet.obj = null; } usar = usarTac = false; for (const k in tec) tec[k] = false;
+    MV.Poda.cancelar(); if (MV.mundo) { esc.remove(MV.mundo.group); MV.mundo.destruir(); par.forEach(p => p.v = Math.min(p.v, 0.001)); } MV.mundo = m; esc.add(m.group); j.x = m.inicio[0]; j.z = m.inicio[1]; j.y = 0; j.dir = PI; j.vel = j.vg = j.real = 0; MV.ritmo(false); camara.yaw = 0; camara.pitch = 0.36; MV.zona = null; orbita = null; rastreo = 0; marcas.count = 0; MV._mk = null; MV.ponerClima(m.clima); if (pet) { pet.x = j.x - 1.4; pet.z = j.z + 0.6; pet.obj = null; } usar = usarTac = false; for (const k in tec) tec[k] = false;
   }
   MV.irVivero = function () { MV.job = null; MV.p.curso = null; ponerMundo(new MV.Vivero()); ponerHerr(); vestir(); MV.ui.mundo(); MV.guardar(); };
   MV.irTrabajo = function (id, curso) {
@@ -152,43 +156,47 @@
   // ------------------------------------------------------------ bucle
   function moverJugador(dt) {
     let ix = 0, iz = 0; if (tec.KeyW || tec.ArrowUp) iz -= 1; if (tec.KeyS || tec.ArrowDown) iz += 1; if (tec.KeyA || tec.ArrowLeft) ix -= 1; if (tec.KeyD || tec.ArrowRight) ix += 1; if (pal.id !== null) { ix += pal.dx; iz += pal.dy; }
-    let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; } if (l < 0.12) l = 0; const n = MV.p.herr[j.herr], poda = MV.mundo.esJardin && j.herr === 'podadora', cs = Math.cos(camara.yaw), sn = Math.sin(camara.yaw), wx = ix * cs + iz * sn, wz = -ix * sn + iz * cs;
-    const vMax = MV.EQUIPO.botas.val[MV.p.equipo.botas - 1] * (poda ? MV.VEL_PODA[n - 1] : 1) * l; j.vel += (vMax - j.vel) * Math.min(1, dt * 11);
-    if (l) { const d = Math.atan2(wx, wz); let q = d - j.dir; q = Math.atan2(Math.sin(q), Math.cos(q)); j.dir += q * Math.min(1, dt * (j.pose === 'monta' ? 7 : 13)); j.mx = wx / l; j.mz = wz / l; }
-    if (j.vel > 0.05) { j.x += (j.mx || 0) * j.vel * dt; j.z += (j.mz || 0) * j.vel * dt; } choque(j, 0.45);
+    let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; } if (l < 0.12) l = 0; const n = MV.p.herr[j.herr], poda = MV.mundo.esJardin && j.herr === 'podadora', monta = j.pose === 'monta', cs = Math.cos(camara.yaw), sn = Math.sin(camara.yaw), wx = ix * cs + iz * sn, wz = -ix * sn + iz * cs;
+    if (l) j.rumbo = Math.atan2(wx, wz); if (j.ritmo) { if (!l) l = 1; if (j.rumbo === undefined) j.rumbo = j.dir; } // paso continuo: sigue solo en el último rumbo
+    // Se avanza hacia donde mira el cuerpo. Con una máquina el giro es gradual y se frena en las vueltas cerradas.
+    let q = 0; if (l) { q = j.rumbo - j.dir; q = Math.atan2(Math.sin(q), Math.cos(q)); } const gm = poda ? MV.GIRO_PODA[n - 1] : 6.5, vg = MV.clamp(q * (poda ? 3.2 : 9), -gm, gm); j.vg = (j.vg || 0) + (vg - (j.vg || 0)) * Math.min(1, dt * (poda ? 6 : 14));
+    const fr = !l ? 1 : poda ? MV.clamp(Math.cos(q) * 1.25 - 0.1, monta ? 0.4 : 0.08, 1) : MV.clamp(0.4 + 0.65 * Math.cos(q), 0.25, 1), vMax = MV.paso1(MV.p.equipo.botas, poda ? 'podadora' : '', n) * l * fr; j.vel += (vMax - j.vel) * Math.min(1, dt * (poda ? 3.5 : 7)); if (j.vel < 0.02) j.vel = 0;
+    const x0 = j.x, z0 = j.z, D = poda && mHerr ? mHerr.userData.h : null, ad = D ? monta ? 0.9 : AD : 0, eje = D && !monta ? AD * 0.75 : 0, a0 = j.dir; j.dir += j.vg * dt; if (eje) { j.x += (Math.sin(a0) - Math.sin(j.dir)) * eje; j.z += (Math.cos(a0) - Math.cos(j.dir)) * eje; } // el jugador rodea a la podadora
+    j.x += Math.sin(j.dir) * j.vel * dt; j.z += Math.cos(j.dir) * j.vel * dt; choque(j, 0.4); if (D) { _k.x = j.x + Math.sin(j.dir) * ad; _k.z = j.z + Math.cos(j.dir) * ad; const kx = _k.x, kz = _k.z; choque(_k, monta ? 0.3 : 0.22); j.x += _k.x - kx; j.z += _k.z - kz; choque(j, 0.3); }
+    const dr = Math.hypot(j.x - x0, j.z - z0), vr = Math.min(j.vel + 0.8, dr / dt); j.real = (j.real || 0) + (vr - (j.real || 0)) * Math.min(1, dt * 10); if (j.ritmo && j.vel > 0.5 && j.real < 0.12) { j.topa = (j.topa || 0) + dt; if (j.topa > 0.8) MV.ritmo(false); } else j.topa = 0;
     if (j.y > 0 || j.vy > 0) { j.vy -= 11.5 * dt; j.y = Math.max(0, j.y + j.vy * dt); if (j.y === 0) j.vy = 0; }
-    if (j.y === 0) j.ciclo = per.ciclo(j.vel * dt, j.vel); const pp = Math.floor(j.ciclo * 2); if (pp !== j._pp && j.vel > 0.6) { j._pp = pp; if (j.pose !== 'monta') MV.audio.fx('paso'); }
+    if (j.y === 0) j.ciclo = per.ciclo(j.real * dt, j.real); const pp = Math.floor(j.ciclo * 2); if (pp !== j._pp && j.real > 0.6) { j._pp = pp; if (!monta) MV.audio.fx('paso'); }
   }
+  MV.ritmo = function (v) { j.ritmo = v === undefined ? !j.ritmo : v; if (j.ritmo) j.rumbo = j.dir; const b = $('#b-ritmo'); if (b) b.setAttribute('aria-pressed', !!j.ritmo); };
+  const AD = 1.62, _k = { x: 0, z: 0 }; // distancia del jugador al plato de corte
   function trabajar(dt) {
     const g = MV.mundo; if (!g.esJardin || MV.job.cobrado) { MV.audio.motor(0, 0); anillo.visible = false; return; }
     const h = MV.herr[j.herr], n = MV.p.herr[j.herr], fx = Math.sin(j.dir), fz = Math.cos(j.dir), act = usar || usarTac, D = mHerr && mHerr.userData.h, chorro = h.id === 'regadera' || h.id === 'semillas' && n === 5 || h.id === 'semillas' && n === 6; j.enf -= dt; let trab = 0; if (!D) return;
     if (h.modo === 'suelo') {
-      const R = MV.alcance(h.id, n), ad = h.id === 'podadora' ? (j.pose === 'monta' ? D.ad : 1.62) : h.id === 'regadera' || h.id === 'rastrillo' && n > 3 ? 1.2 + R * 0.55 : 0.9 + R * 0.35, x = j.x + fx * ad, z = j.z + fz * ad, c = g.suelo(h.id, x, z, R, fx, fz);
-      if (h.id === 'podadora' && j.pose !== 'monta') g.suelo(h.id, j.x + fx * 0.6, j.z + fz * 0.6, 0.55, fx, fz); if (c >= 1) { MV.audio.fx({ podadora: 'corte', rastrillo: 'hojas', semillas: 'hojas', regadera: 'agua' }[h.id]); trab = 1; }
+      const pl = h.id === 'podadora' ? MV.PLATO[n - 1] : null, R = MV.alcance(h.id, n), ad = pl ? (j.pose === 'monta' ? D.ad : AD) : h.id === 'regadera' || h.id === 'rastrillo' && n > 3 ? 1.2 + R * 0.55 : 0.9 + R * 0.35, x = j.x + fx * ad, z = j.z + fz * ad, c = pl ? g.podar(x, z, fx, fz, pl[0], pl[1]) : g.suelo(h.id, x, z, R, fx, fz);
+      if (c >= 1) { MV.audio.fx({ podadora: 'corte', rastrillo: 'hojas', semillas: 'hojas', regadera: 'agua' }[h.id]); trab = 1; }
       j.lata = (j.lata || 0) - dt; j.riega = Math.max(0, (j.riega || 0) - dt); if (c >= 1 || act || h.id === 'regadera' && j.vel > 0.5 && g.abierta('riego')) j.riega = 0.35;
       if (j.lata < 0 && j.riega > 0 && (chorro && D.chorro || D.sopla)) { j.lata = 0.03; _p.set(...(D.chorro || [0, -0.02, 0.8])); jug.updateMatrixWorld(true); mHerr.localToWorld(_p); const v = 2.2 + n * 0.45; if (h.id === 'regadera') { MV.part.emite(_p.x, _p.y, _p.z, '', n < 3 ? 5 : 6 + n, 0.5 + n * 0.12, [fx * v * (n < 3 ? 0.45 : 1), fz * v * (n < 3 ? 0.45 : 1), n < 3 ? 0.3 : 0.7], 2); MV.audio.agua(1); } else if (h.id === 'semillas') MV.part.emite(_p.x, _p.y, _p.z, '#8fae5c', 3, 0.7, [fx * v, fz * v]); else if (Math.random() < 0.4) MV.part.emite(_p.x, 0.12, _p.z, '#a89a6a', 1, 0.6, [fx * v * 1.6, fz * v * 1.6], 1); }
-      anillo.visible = true; anillo.position.set(x, 0.05, z); anillo.scale.setScalar(R); anillo.material.opacity = h.id === 'podadora' ? 0.12 : 0.3; if (c >= 1) trab = 1; if (!g.abierta(h.tarea)) anillo.visible = false;
+      anillo.visible = true; anillo.position.set(x, 0.05, z); anillo.scale.setScalar(R); anillo.material.opacity = 0.16; if (c > 0) trab = 1; if (pl || !g.abierta(h.tarea)) anillo.visible = false;
     } else {
       const o = g.objetivo(h.id, j.x + fx * 0.4, j.z + fz * 0.4, 1.25 + n * 0.08); j.obj = o; anillo.visible = !!o; if (o) { anillo.position.set(o.x, (o.y || 0) + 0.06, o.z); anillo.scale.setScalar(o.r + 0.35 + Math.sin(MV.uni.t.value * 6) * 0.05); anillo.material.opacity = 0.55; }
       if (j.pend && j.sw < 0.46) { if (j.pend[0].hp > 0 && g.objs.includes(j.pend[0])) g.golpe(...j.pend); j.pend = null; }
+      if (h.id === 'tijeras' && MV.p.ajustes.detalle) { if (act && o && g.abierta(h.tarea)) { darForma(o); return; } if (act && !g.abierta(h.tarea)) MV.ui.cerrada(h.tarea); MV.audio.motor(0, 0); return; }
       if ((act || MV.p.ajustes.auto && o) && j.enf <= 0) { j.enf = MV.CADENCIA[n - 1]; j.sw = 1; if (o) { const d = Math.atan2(o.x - j.x, o.z - j.z), q = d - j.dir; if (j.vel < 1) j.dir += Math.atan2(Math.sin(q), Math.cos(q)); if (n > 3) g.golpe(o, MV.potencia(n)); else j.pend = [o, MV.potencia(n)]; } } trab = act || j.sw > 0 ? 1 : 0; if (act && !g.abierta(h.tarea)) MV.ui.cerrada(h.tarea);
     }
     j.usa = Math.max(0, (j.usa || 0) - dt); if (trab) j.usa = 0.3; const mot = h.id === 'podadora' && n > 1 ? 62 + n * 7 : n > 3 && h.id !== 'regadera' && h.id !== 'semillas' && !(h.id === 'azadon' && n < 5) ? 95 + n * 9 : 0; MV.audio.motor(mot && (h.id === 'podadora' ? j.vel > 0.6 : trab || h.id === 'rastrillo' && j.vel > 0.6) ? mot : 0, trab ? 1 : 0.2);
   }
-  const _g = [null, null], _u = new T.Vector3(0, 1, 0);
   function animar(dt) {
-    const t = MV.uni.t.value, n = MV.p.herr[j.herr]; jug.position.set(j.x, j.y, j.z); jug.rotation.y = j.dir; j.sw = Math.max(0, j.sw - dt * (n > 3 && j.herr !== 'azadon' ? 5 : 1 / Math.max(0.3, MV.CADENCIA[n - 1] * 0.92))); const e = { vel: j.vel, t, paso: j.ciclo || 0, manos: null };
-    if (mHerr) { const d = mHerr.userData.h, w = j.sw, b = Math.sin(w * PI), q = { vel: j.vel, t, usa: j.usa > 0, riega: j.riega > 0 };
-      if (d.k) d.k(mHerr, w, q); if (d.vib && (q.usa || q.riega)) mHerr.position.y += Math.random() * 0.004; mHerr.updateMatrix(); const pa = d.pose === 'empuja' || d.pose === 'monta' ? 0 : 0.035 * Math.min(1, j.vel / 3) * Math.cos((j.ciclo || 0) * 4 * PI); mHerr.position.y += pa; mHerr.updateMatrix();
-      e.manos = d.gi.map((g, i) => { if (!g) return null; const p = _g[i] || (_g[i] = { p: new T.Vector3(), d: new T.Vector3() }); p.p.copy(g.p); p.d.copy(g.d); if (d.sep) { const a = (i ? -1 : 1) * (mHerr.userData.abre || 0); p.p.applyAxisAngle(_u, a); p.d.applyAxisAngle(_u, a); } p.p.applyMatrix4(mHerr.matrix); p.d.transformDirection(mHerr.matrix); return p; });
-      e.inclina = (d.inc || 0) + (d.inG || 0) * b; j.ag = (j.ag || 0) + ((d.aG && j.usa > 0 ? 1 : 0) - (j.ag || 0)) * Math.min(1, dt * 9); e.agacha = j.ag; if (d.gG && w > 0) e.giro = -d.gG * (w > 0.62 ? Math.sin((1 - w) / 0.38 * PI / 2) : w > 0.42 ? 1 - (0.62 - w) / 0.2 * 1.4 : -0.4 * w / 0.42); if (d.pose === 'monta') { e.vel = 0; e.sienta = { p: new T.Vector3(...d.asiento), pies: d.pies.map(q => new T.Vector3(...q)) }; } else if (j.obj && j.vel < 1) e.mira = [0.3, 0]; }
-    per.pose(e);
+    const n = MV.p.herr[j.herr], D = mHerr && mHerr.userData.h; jug.position.set(j.x, j.y, j.z); jug.rotation.y = j.dir; j.sw = Math.max(0, j.sw - dt * (n > 3 && j.herr !== 'azadon' ? 5 : 1 / Math.max(0.3, MV.CADENCIA[n - 1] * 0.92)));
+    // lista: la herramienta sube a posición de trabajo cuando hay algo que hacer y baja al costado de camino
+    j.lista = j.usa > 0 || j.sw > 0 || j.obj && j.vel < 2 ? 0.8 : Math.max(0, (j.lista || 0) - dt); j.lleva = MV.clamp((j.lleva || 0) + (j.lista > 0 ? -dt * 5 : dt * 2.6), 0, 1); j.ag = (j.ag || 0) + ((D && D.aG && j.lista > 0.4 && j.vel < 1 ? 1 : 0) - (j.ag || 0)) * Math.min(1, dt * 8);
+    MV.Gente.usar(per, mHerr, { vel: j.real || 0, t: MV.uni.t.value, paso: j.ciclo || 0, w: j.sw, usa: j.usa > 0, riega: j.riega > 0, lleva: j.lleva, agacha: j.ag, mira: j.obj && j.vel < 1 ? [0.3, 0] : undefined });
   }
   function moverMascota(dt) {
     if (!pet) return; const g = MV.mundo, d = pet.d; pet.t -= dt; let tx = j.x - Math.sin(j.dir) * 1.8 + 0.7, tz = j.z - Math.cos(j.dir) * 1.8, cerca = 0.5;
     if (g.esJardin && d.tarea && !MV.job.cobrado && g.abierta(d.tarea) && g.tot[d.tarea] > g.hecho[d.tarea]) {
       if (!pet.obj && pet.t <= 0) { pet.t = 0.5; pet.obj = buscar(g, d.tarea); }
-      if (pet.obj) { const o = pet.obj; tx = o.x; tz = o.z; cerca = o.o ? 0.7 : 0.35; if (o.o ? !(d.tarea === 'riego' ? o.o.est === 1 : o.o.hp > 0) : !vigente(g, d.tarea, o.k)) pet.obj = null; else if (Math.hypot(tx - pet.x, tz - pet.z) < cerca + 0.25 && pet.t <= 0) { const n = MV.p.herr[MV.TAREAS[d.tarea].h]; pet.t = 0.55; pet.pica = 1; if (d.tarea === 'maleza') g.golpe(o.o, MV.potencia(n) * 0.8); else { g.suelo(MV.TAREAS[d.tarea].h, pet.x, pet.z, 1.05, 0, 1); pet.obj = null; } } }
+      if (pet.obj) { const o = pet.obj; tx = o.x; tz = o.z; cerca = o.o ? 0.7 : 0.35; if (o.o ? !(d.tarea === 'riego' ? o.o.est === 1 : o.o.hp > 0) : !vigente(g, d.tarea, o.k)) pet.obj = null; else if (Math.hypot(tx - pet.x, tz - pet.z) < cerca + 0.25 && pet.t <= 0) { const n = MV.p.herr[MV.TAREAS[d.tarea].h]; pet.t = 0.55; pet.pica = 1; if (d.tarea === 'maleza') g.golpe(o.o, MV.potencia(n) * 0.8); else { d.tarea === 'pasto' ? g.podar(o.x, o.z, 0, 1, 0.72, 0.72) : g.suelo(MV.TAREAS[d.tarea].h, pet.x, pet.z, 1.05, 0, 1); pet.obj = null; } } }
     }
     const dx = tx - pet.x, dz = tz - pet.z, q = Math.hypot(dx, dz); if (q > 14) { pet.x = j.x - 1; pet.z = j.z; } const v = q > cerca ? Math.min(pet.obj ? 5 : 8, q * 3) : 0; if (v) { pet.x += dx / q * v * dt; pet.z += dz / q * v * dt; const a = Math.atan2(dx, dz), w = a - pet.dir; pet.dir += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 9); }
     const b = { x: pet.x, z: pet.z }; choque(b, 0.3); pet.x = b.x; pet.z = b.z; pet.pica = Math.max(0, (pet.pica || 0) - dt * 3); const t = MV.uni.t.value, he = pet.m.userData.helices; if (he) { pet.m.position.set(pet.x, 2.1 + Math.sin(t * 1.7) * 0.08, pet.z); pet.m.rotation.set(Math.min(0.3, v * 0.04), pet.dir, Math.sin(t * 1.3) * 0.03); he.forEach((h, i) => h.rotation.y += dt * (i % 2 ? 45 : -45)); } else { pet.m.position.set(pet.x, Math.random() * 0.003 * Math.min(1, v), pet.z); pet.m.rotation.set(Math.sin(pet.pica * PI) * 0.05, pet.dir, 0); }
@@ -212,11 +220,11 @@
   }
   MV.paso = function (dt) {
     const U = MV.uni; U.t.value += dt; U.jug.value.set(j.x, 0, j.z); const m = MV.mundo; if (!m) return; pausado = !!MV.ui.abierto;
-    if (corriendo && !pausado && !orbita) { moverJugador(dt); trabajar(dt); } else { j.vel *= 0.8; MV.audio.motor(0, 0); }
-    animar(dt); if (corriendo) moverMascota(dt); moverCamara(dt); m.actualizar(dt); particulas(dt); G.sombra(orbita ? 0 : j.x, orbita ? 0 : j.z, orbita ? 26 : 19); MV.audio.tic(MV.clima);
+    const PO = MV.Poda; if (PO.activa) { if (!pausado) PO.paso(dt, tec); j.vel = 0; j.real = 0; } else if (corriendo && !pausado && !orbita && PO.f < 0.3) { moverJugador(dt); trabajar(dt); } else { j.vel *= 0.8; MV.audio.motor(0, 0); }
+    animar(dt); if (corriendo) moverMascota(dt); moverCamara(dt); PO.camara(dt); if (corriendo) { jug.visible = PO.f < 0.35; if (pet) pet.m.visible = PO.f < 0.35; } m.actualizar(dt); particulas(dt); G.sombra(orbita ? 0 : j.x, orbita ? 0 : j.z, orbita ? 26 : PO.activa ? 9 : 19); MV.audio.tic(MV.clima);
     if (lluvia.visible) { lluvia.position.set(cam.position.x, -(U.t.value * 13 % 7), cam.position.z); }
     if (corriendo) {
-      let z = null, md = 1e9; if (!MV.ui.abierto && !orbita) for (const q of m.zonas) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < q.r && d < md) { md = d; z = q; } } MV.zona = z;
+      let z = null, md = 1e9; if (!MV.ui.abierto && !orbita && !PO.activa) { for (const q of m.zonas) { const d = Math.hypot(q.x - j.x, q.z - j.z); if (d < q.r && d < md) { md = d; z = q; } } if (!z && m.esJardin && j.herr === 'tijeras' && j.obj && j.obj.hp > 0 && MV.p.ajustes.detalle && m.abierta('arbustos')) z = { id: 'poda', t: 'Dar forma', o: j.obj }; } MV.zona = z;
       if (rastreo > 0) { rastreo -= dt; if (Math.floor(rastreo * 3) !== MV._rk) { MV._rk = Math.floor(rastreo * 3); marcar(); } const l = MV._mk || []; marcas.count = rastreo > 0 ? l.length : 0; for (let i = 0; i < marcas.count; i++) { _ma.compose(_p.set(l[i][0], l[i][1] + Math.sin(U.t.value * 4 + i) * 0.07, l[i][2]), _q.setFromEuler(_e.set(0, U.t.value * 2, 0)), _s.set(1, 1, 1)); marcas.setMatrixAt(i, _ma); } marcas.instanceMatrix.needsUpdate = true; } else marcas.count = 0;
       hudT -= dt; if (hudT < 0) { hudT = 0.12; MV.ui.vivo(); } ultG += dt; if (ultG > 12) { ultG = 0; MV.guardar(); }
     }
@@ -231,7 +239,7 @@
   function portada() {
     const z = MV.zonaMax(), jd = new MV.Jardin(MV.trabajo(z, z ? 1 : 3), 4 + z); jd.gnomo.visto = true; MV.mundo = jd; esc.add(jd.group); jd.clima = z === 1 || z === 4 ? 'tarde' : 'sol'; MV.ponerClima(jd.clima); j.x = jd.gx + 1.2; j.z = jd.H * 0.2; j.dir = 0.5; j.herr = 'podadora';
     const q = ['contar', 'tareaLista', 'faseLista', 'desecho'], v = q.map(k => MV[k]), fx = MV.audio.fx, em = MV.part.emite; q.forEach(k => MV[k] = () => {}); MV.audio.fx = MV.part.emite = () => {}; jd.soltar = () => {}; jd.abierta = () => true;
-    for (let x = -jd.W / 2; x < j.x + 0.4; x += 0.5) for (let q = -jd.H / 2; q < jd.H / 2; q += 0.4) jd.suelo('podadora', x, q, 0.5, 0, Math.floor((x + 40) / 1.3) % 2 ? 1 : -1); jd.objs.forEach(o => { if (o.x < j.x && o.k === 'arbusto') jd.golpe(o, 1e9); if (o.x < j.x && o.k === 'maleza') { o.hp = 0; o.m.visible = false; } }); q.forEach((k, i) => MV[k] = v[i]); MV.audio.fx = fx; MV.part.emite = em; vestir(); orbita = { a: 0.6 };
+    for (let x = -jd.W / 2; x < j.x + 0.4; x += 0.5) for (let q = -jd.H / 2; q < jd.H / 2; q += 0.4) jd.podar(x, q, 0, Math.floor((x + 40) / 1.3) % 2 ? 1 : -1, 0.6, 0.6); jd.objs.forEach(o => { if (o.x < j.x && o.k === 'arbusto') jd.golpe(o, 1e9); if (o.x < j.x && o.k === 'maleza') { o.hp = 0; o.m.visible = false; } }); q.forEach((k, i) => MV[k] = v[i]); MV.audio.fx = fx; MV.part.emite = em; vestir(); orbita = { a: 0.6 };
   }
   MV.iniciar = async function () {
     const g = MV.cargar(), av = f => { $('#carga').style.width = Math.round(f * 100) + '%'; }; MV.hayPartida = !!g; MV.p = g || MV.nuevaPartida(); MV._curso = MV.p.curso; preparar();

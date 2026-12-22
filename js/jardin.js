@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const T = THREE, M = MV.M, G = MV.G, C = MV.Ca, P = MV.Pl, PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z);
-  const CS = 0.7, F = 4, PX = CS / F, MAR = 8; // tramo lógico · pixeles por tramo · tramos de margen alrededor
-  const NADA = 0, ALTO = 1, CORTO = 2, TIERRA = 3, SEMBRADO = 4, CRECE = 5, HA = 118, HC = 20;
+  const CS = 0.7, F = 7, PX = CS / F, MAR = 8; // tramo lógico · pixeles por tramo · tramos de margen alrededor
+  const NADA = 0, ALTO = 1, CORTO = 2, TIERRA = 3, SEMBRADO = 4, CRECE = 5, HA = 44, HC = 13;
   MV.TIPO = { NADA, ALTO, CORTO, TIERRA, SEMBRADO, CRECE };
   // césped: claro, oscuro, puntas del pasto alto
   const PASTO = MV.PASTO = [['#7f9a45', '#5f7f38', '#8f9a4e'], ['#8d9a4b', '#74803d', '#a69c58'], ['#76a047', '#578539', '#88a050'], ['#6f9047', '#54753b', '#83924f'], ['#5f9442', '#467a35', '#7d9b4a'], ['#779f4b', '#5b863a', '#8ca254']];
@@ -76,7 +76,7 @@
     constructor(trab, semilla) {
       this.trab = trab; this.semilla = semilla; this.esJardin = true; const r = this.r = MV.rng(semilla); this.z = trab.z; const W = this.W = trab.W, H = this.H = trab.H;
       this.nx = Math.floor(W / CS); this.nz = Math.floor(H / CS); this.x0 = -this.nx * CS / 2; this.z0 = -this.nz * CS / 2; const N = this.N = this.nx * this.nz;
-      this.tipo = new Uint8Array(N).fill(ALTO); this.hoja = new Uint8Array(N); this.raya = new Uint8Array(N); this.crec = new Float32Array(N); this.vivas = new Set(); this.ces = new Cesped(this.nx, this.nz, this.z, MAR);
+      this.tipo = new Uint8Array(N).fill(ALTO); this.hoja = new Uint8Array(N); this.raya = new Uint8Array(N); this.crec = new Float32Array(N); this.cort = new Uint8Array(N); this.entero = new Uint8Array(N); this.vivas = new Set(); this.ces = new Cesped(this.nx, this.nz, this.z, MAR);
       this.group = new T.Group(); this.objs = []; this.rects = []; this.circ = []; this.drops = []; this.anim = []; this.copas = []; this.tot = {}; this.hecho = {}; Object.keys(MV.TAREAS).forEach(k => { this.tot[k] = 0; this.hecho[k] = 0; });
       const cl = r(); this.clima = trab.id === '0-0' ? 'sol' : cl < 0.58 ? 'sol' : cl < 0.8 ? 'tarde' : cl < 0.9 ? 'lluvia' : 'noche';
       this.generar(); this.contar(); this.construir(); this.fases = MV.FASES.map((f, i) => ({ i, n: f.n, t: f.t.filter(k => this.tot[k] > 0) })).filter(f => f.t.length);
@@ -136,7 +136,7 @@
     }
     construir() {
       const G0 = this.group, r = this.r, N = this.N, z = this.z; G0.add(this.D.grupo()); this.D = null;
-      for (let k = 0; k < N; k++) this.pinta(k, true); G0.add(this.ces.construir(PASTO[z]));
+      for (let k = 0; k < N; k++) { this.pinta(k, true); this.ces.tramo(k, () => this.entero[k]++); if (this.tipo[k] === ALTO && !this.entero[k]) this.entero[k] = 1; } G0.add(this.ces.construir(PASTO[z]));
       let m = 0; this.instH = new Int32Array(N).fill(-1); this.giro = new Float32Array(N); for (let k = 0; k < N; k++) { this.giro[k] = r() * 6.28; if (this.hoja[k]) this.instH[k] = m++; }
       this.hojas = new T.InstancedMesh(P.hojarasca(), Jardin.mh || (Jardin.mh = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })), Math.max(1, m)); this.hojas.count = m; this.hojas.frustumCulled = false; this.hojas.castShadow = false; this.hojas.receiveShadow = true; G0.add(this.hojas); const c = new T.Color(); for (let k = 0; k < N; k++) if (this.instH[k] >= 0) { this.hojas.setColorAt(this.instH[k], c.set(HOJAS[z][Math.floor(r() * 3)])); this.mHoja(k); }
       // flores en lotes
@@ -155,8 +155,11 @@
     mHoja(k) { const i = this.instH[k]; if (i < 0) return; const m = this._m || (this._m = new T.Matrix4()), e = this.hoja[k] ? 1.05 : 0, c = Math.cos(this.giro[k]) * e, s = Math.sin(this.giro[k]) * e; m.set(c, 0, s, this.cx(k), 0, e, 0, 0.035, -s, 0, c, this.cz(k), 0, 0, 0, 1); this.hojas.setMatrixAt(i, m); this.hojas.instanceMatrix.needsUpdate = true; }
     crearObj(o) {
       const r = this.r; if (o.k === 'maleza') { o.m = P.maleza(r); o.m.rotation.y = r() * 6; o.m.scale.setScalar(0.9 + r() * 0.35); } if (o.k === 'arbol') { o.m = P.seco(r); o.m.rotation.y = r() * 6; this.circ.push(o.col = [o.x, o.z, 0.3]); }
-      if (o.k === 'arbusto') { o.m = P.arbusto(o.forma, r, o.flor); o.m.rotation.y = o.forma === 'cubo' ? 0 : r() * 6; this.circ.push([o.x, o.z, 0.68]); } o.m.position.set(o.x, 0, o.z); this.group.add(o.m);
+      if (o.k === 'arbusto') { o.sug = o.forma; o.m = P.arbusto(o.forma, r, o.flor); o.m.rotation.y = o.forma === 'cubo' ? 0 : r() * 6; this.circ.push([o.x, o.z, 0.68]); } o.m.position.set(o.x, 0, o.z); this.group.add(o.m);
     }
+    // cambia un arbusto de forma (sólo antes de empezar a podarlo)
+    rehacer(o, forma) { const ry = o.m.rotation.y; this.group.remove(o.m); G.liberar(o.m); o.forma = forma; o.m = P.arbusto(forma, MV.rng(Math.round(o.x * 97 + o.z * 31) + 500), o.flor); o.m.position.set(o.x, 0, o.z); o.m.rotation.y = ry; this.group.add(o.m); }
+    podado1(o) { o.hp = 0; o.m.userData.crece(0); if (o.m.userData.flores) o.m.userData.flores.visible = true; MV.audio.fx('listo'); MV.desecho(8); this.anima(o.m, 'rebota'); this.sumar('arbustos', 1, o.x, o.z); }
     verFlor(o, s) { const L = this.lot[o.fl], gi = (o.x * 7 + o.z * 3) % 6, e = 1.15 * (s === undefined ? 1 : s); this.huecos.pon(o.h, o.x, o.y, o.z, 0, o.est === 0 ? 1 : 0); L[0].pon(o.i, o.x, o.y, o.z, gi, o.est === 2 ? e : 0); L[1].pon(o.i, o.x, o.y, o.z, gi, o.est === 1 ? [e, e * 0.72, e] : 0, 0.22); }
 
     // ---- fases: sólo se trabaja la fase abierta
@@ -168,26 +171,34 @@
       while (this.sorpresas.length && this.sorpresas.some(s => this.trabajoHecho >= s)) { this.sorpresas.splice(this.sorpresas.findIndex(s => this.trabajoHecho >= s), 1); this.soltar(x, z); }
       if (this.hecho[tarea] === this.tot[tarea]) { if (tarea === 'pasto') this.orillas(); MV.tareaLista(tarea); if (this.faseActual() > f && this.fases[f]) MV.faseLista(this.fases[f], this.fases[f + 1]); }
     }
-    orillas() { const d = this.ces.d, w = this.ces; for (let i = 0; i < w.tapa.length; i++) if (!w.tapa[i] && d[i * 4] > HC + 4) w.sube.add(i); }
+    orillas() { const d = this.ces.d, w = this.ces; for (let i = 0; i < w.tapa.length; i++) if (!w.tapa[i] && d[i * 4] > HC) w.sube.add(i); }
     soltar(x, z) {
       const e = MV.sortearEspecie(this.z, Math.random, MV.sucursalSuerte()), c = MV.RAREZA[e.r].c, g = new T.Group(); g.add(M.semilla(c)); const h = new T.Mesh(new T.CylinderGeometry(0.03, 0.16, 2.6, 14, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })); h.position.y = 1.2; g.add(h);
       g.position.set(x, 0.55, z); this.group.add(g); this.drops.push({ e, x, z, m: g, t: 0 }); MV.audio.fx('raro'); MV.ui.aviso('Apareció una semilla ' + MV.RAREZA[e.r].n.toLowerCase() + ', recógela', c); if (MV.p.mascota === 'gato' && !this._doble) { this._doble = true; this.soltar(x + 1.1, z); this._doble = false; }
     }
     // Herramientas de suelo: podadora, rastrillo, sembradora y regadera.
     suelo(h, x, z, R, dx, dz) {
-      if (!this.abierta(MV.herr[h].tarea)) return 0; let n = 0; const raya = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 0) : (dz > 0 ? 1 : 0), Q = MV.part, E = this.ces, d = E.d;
-      if (h === 'podadora') { let c = 0; E.circ(x, z, R, q => { if (E.tapa[q]) return; const i = q * 4; if (d[i] < HC - 3 || d[i + 1] > 60) return; if (d[i] > HC) { d[i] = HC; c++; } d[i + 2] = raya ? 205 : 50; }); E.toca(); if (c) n += 0.01; }
+      if (h === 'podadora') return this.podar(x, z, dx, dz, R * 2, R * 2); if (!this.abierta(MV.herr[h].tarea)) return 0; let n = 0; const Q = MV.part;
       this.enRadio(x, z, R, k => {
         const t = this.tipo[k], X = this.cx(k), Z = this.cz(k);
-        if (h === 'podadora' && (t === ALTO || t === CORTO) && !this.hoja[k]) { this.raya[k] = raya; if (t === ALTO) { this.tipo[k] = CORTO; E.tramo(k, q => { if (d[q * 4] > HC) E.sube.add(q); }); this.vecinos(k); n++; if (Math.random() < 0.6) Q.emite(X, 0.18, Z, VERDE[this.z], 2, 1.7); MV.desecho(0.35); this.sumar('pasto', 1, X, Z); } }
         if (h === 'rastrillo' && this.hoja[k]) { this.hoja[k] = 0; this.mHoja(k); n++; Q.emite(X, 0.15, Z, HOJAS[this.z][k % 3], 3, 2.4, null, 1); MV.desecho(0.8); this.sumar('hojas', 1, X, Z); }
         if (h === 'semillas' && t === TIERRA) { this.tipo[k] = SEMBRADO; this.pinta(k); n++; Q.emite(X, 0.5, Z, '#d8c08a', 3, 0.7); this.sumar('siembra', 1, X, Z); }
         if (h === 'regadera' && t === SEMBRADO) { this.tipo[k] = CRECE; this.crec[k] = 0; this.raya[k] = 1; this.vivas.add(k); this.pinta(k); n++; this.sumar('riego', 1, X, Z); }
       });
       if (h === 'regadera') this.objs.forEach(o => { if (o.k === 'flor' && o.est === 1 && Math.hypot(o.x - x, o.z - z) < R + 0.35) { this.florece(o); n++; } }); return n;
     }
+    // Corta exactamente la franja que cubre la máquina: W de ancho, L de largo, orientada hacia (fx, fz).
+    // Un tramo cuenta como podado con el 60 % cortado; lo que sobra sigue alto hasta que se poda alrededor.
+    podar(x, z, fx, fz, W, L) {
+      if (!this.abierta('pasto')) return 0; const E = this.ces, d = E.d, raya = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 1 : 0) : (fz > 0 ? 1 : 0), a = W / 2, b = L / 2, R = Math.hypot(a, b), toc = new Set(); let c = 0, n = 0;
+      E.rect(x - R, z - R, x + R, z + R, (q, i, j) => {
+        const X = E.x0 + (i + 0.5) * PX - x, Z = E.z0 + (j + 0.5) * PX - z; if (E.tapa[q] || Math.abs(X * fz - Z * fx) > a || Math.abs(X * fx + Z * fz) > b) return; const p = q * 4; if (d[p] < HC - 2 || d[p + 1] > 60) return; const u = Math.floor((i - E.m) / F), v = Math.floor((j - E.m) / F), k = u >= 0 && v >= 0 && u < this.nx && v < this.nz ? v * this.nx + u : -1; if (k >= 0 && this.hoja[k]) return;
+        d[p + 2] = raya ? 205 : 50; if (d[p] > HC) { d[p] = HC; E.sube.delete(q); c++; if (k >= 0) { this.cort[k]++; toc.add(k); } } }); E.toca();
+      toc.forEach(k => { if (this.tipo[k] === ALTO && this.cort[k] >= this.entero[k] * 0.6) { this.raya[k] = raya; this.podado(k); n++; } }); if (c && Math.random() < 0.5) MV.part.emite(x, 0.1, z, VERDE[this.z], 1, 1.3); return n + (c ? 0.5 : 0);
+    }
+    podado(k) { this.tipo[k] = CORTO; this.vecinos(k); MV.desecho(0.35); this.sumar('pasto', 1, this.cx(k), this.cz(k)); }
     // las orillas junto a caminos y muros bajan cuando ya no queda pasto alto al lado
-    vecinos(k) { const nx = this.nx, nz = this.nz, E = this.ces, ve = (q, f) => { const a = q % nx, b = Math.floor(q / nx); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (a + i >= 0 && b + j >= 0 && a + i < nx && b + j < nz) f((b + j) * nx + a + i); }; ve(k, q => { if (this.tipo[q] !== NADA) return; let hay = false; ve(q, w => { if (this.tipo[w] === ALTO) hay = true; }); if (!hay) E.tramo(q, w => { if (E.d[w * 4] > HC) E.sube.add(w); }); }); }
+    vecinos(k) { const nx = this.nx, nz = this.nz, E = this.ces, ve = (q, f) => { const a = q % nx, b = Math.floor(q / nx); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (a + i >= 0 && b + j >= 0 && a + i < nx && b + j < nz) f((b + j) * nx + a + i); }; ve(k, q => { if (this.tipo[q] !== NADA && this.tipo[q] !== CORTO) return; let hay = false; ve(q, w => { if (this.tipo[w] === ALTO) hay = true; }); if (!hay) E.tramo(q, w => { if (E.d[w * 4] > HC) E.sube.add(w); }); }); }
     florece(o) { o.est = 2; this.verFlor(o, 0.05); this.anim.push({ o, tipo: 'brota', t: 0 }); MV.part.emite(o.x, 0.6, o.z, FLORES[this.z][o.fl][1], 5, 1.3, null, 1); MV.audio.fx('pop'); this.sumar('riego', 1, o.x, o.z); }
     pendiente(o, h) { const t = MV.herr[h].tarea; return (t === 'maleza' && o.k === 'maleza' || t === 'arbustos' && o.k === 'arbusto' || t === 'arboles' && o.k === 'arbol') ? o.hp > 0 : t === 'flores' ? o.k === 'flor' && o.est === 0 : t === 'riego' ? o.k === 'flor' && o.est === 1 : false; }
     objetivo(h, x, z, alc) { if (!this.abierta(MV.herr[h].tarea)) return null; let m = null, d = alc; for (const o of this.objs) { if (!this.pendiente(o, h)) continue; const q = Math.hypot(o.x - x, o.z - z) - o.r; if (q < d) { d = q; m = o; } } return m; }
@@ -200,7 +211,7 @@
     golpe(o, dano) {
       const Q = MV.part, fx = MV.audio.fx; o.hp -= dano; o.sac = 1;
       if (o.k === 'maleza') { fx('raiz'); Q.emite(o.x, 0.15, o.z, '#6b4a34', 6, 1.9); if (o.hp <= 0) { fx('pop'); Q.emite(o.x, 0.4, o.z, '#7d8f45', 7, 2.3); MV.desecho(3); this.anima(o.m, 'sale'); this.sumar('maleza', 1, o.x, o.z); } }
-      if (o.k === 'arbusto') { fx('tijera'); const v = Math.max(0, o.hp / o.hp0); o.m.userData.crece(v); const a = Math.random() * 6.3; Q.emite(o.x + Math.cos(a) * 0.5, 0.5 + Math.random() * 0.8, o.z + Math.sin(a) * 0.5, VERDE[this.z], 9, 2, null, 1); if (o.hp <= 0) { fx('listo'); MV.desecho(8); if (o.m.userData.flores) o.m.userData.flores.visible = true; this.anima(o.m, 'rebota'); this.sumar('arbustos', 1, o.x, o.z); } }
+      if (o.k === 'arbusto') { fx('tijera'); const v = Math.max(0, o.hp / o.hp0); o.m.userData.crece(v); const a = Math.random() * 6.3; Q.emite(o.x + Math.cos(a) * 0.5, 0.5 + Math.random() * 0.8, o.z + Math.sin(a) * 0.5, VERDE[this.z], 9, 2, null, 1); if (o.hp <= 0) this.podado1(o); }
       if (o.k === 'arbol') {
         fx('hacha'); Q.emite(o.x, 0.85, o.z, '#d8b98c', 7, 2.4); if (o.hp <= 0) { this.circ.splice(this.circ.indexOf(o.col), 1); const an = Math.atan2(o.x - MV.j.x, o.z - MV.j.z); o.m.rotation.order = 'YXZ'; o.m.rotation.y = an; this.anima(o.m, 'cae', () => { fx('cae'); Q.emite(o.x + Math.sin(an) * 1.6, 0.2, o.z + Math.cos(an) * 1.6, '#b9a07c', 20, 3); for (let i = 0; i < 4; i++) { const t = M.tronco(); t.position.set(o.x + Math.sin(an) * (0.5 + i * 0.75), 0.1, o.z + Math.cos(an) * (0.5 + i * 0.75)); t.rotation.y = an + PI / 2 + (i - 1.5) * 0.3; this.group.add(t); this.anima(t, 'vuela', null, 0.35 + i * 0.12); } });
           const tc = M.tocon(); tc.position.set(o.x, 0, o.z); this.group.add(tc); this.anima(tc, 'hunde', null, 2); MV.desecho(25); this.sumar('arboles', 1, o.x, o.z); }
@@ -210,7 +221,7 @@
     anima(m, tipo, fin, espera) { this.anim.push({ m, tipo, t: -(espera || 0), fin, e: m.scale.clone(), y: m.position.y }); }
     // Con muy poco pendiente, el resto del suelo se completa solo: nadie busca la última hojita.
     remate(tarea) {
-      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || f > Math.max(5, this.tot[tarea] * 0.015) || !this.abierta(tarea)) return; const q = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA] }[tarea]; for (let k = 0; k < this.N; k++) if (q[1](k)) this.suelo(q[0], this.cx(k), this.cz(k), 0.4, 0, 1);
+      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || f > Math.max(5, this.tot[tarea] * 0.025) || !this.abierta(tarea)) return; const q = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA] }[tarea]; for (let k = 0; k < this.N; k++) if (q[1](k)) tarea === 'pasto' ? this.podado(k) : this.suelo(q[0], this.cx(k), this.cz(k), 0.4, 0, 1);
     }
     avance() { let s = 0, w = 0; for (const k in this.tot) if (this.tot[k]) { const p = { pasto: 3, arbustos: 2, arboles: 1.5 }[k] || 1; w += p; s += p * this.hecho[k] / this.tot[k]; } return w ? s / w : 1; }
     faltantes(h) { // puntos pendientes de una herramienta, para el rastreador
@@ -218,7 +229,7 @@
       if (q) { const c = []; for (let k = 0; k < this.N; k++) if (q(k)) c.push(k); const paso = Math.max(1, Math.ceil(c.length / 70)); for (let i = 0; i < c.length; i += paso) l.push([this.cx(c[i]), 1.1, this.cz(c[i])]); } return l.slice(0, 120);
     }
     actualizar(dt) {
-      const E = this.ces, d = E.d; if (E.sube.size) { const b = dt * 420; for (const q of E.sube) { const i = q * 4, v = d[i] - b; if (v <= HC) { d[i] = HC; E.sube.delete(q); } else d[i] = v; } E.toca(); }
+      const E = this.ces, d = E.d; if (E.sube.size) { const b = dt * 110; for (const q of E.sube) { const i = q * 4, v = d[i] - b; if (v <= HC) { d[i] = HC; E.sube.delete(q); } else d[i] = v; } E.toca(); }
       for (const k of this.vivas) { this.crec[k] = Math.min(1, this.crec[k] + dt / 4); if (this.crec[k] >= 1) { this.tipo[k] = CORTO; this.vivas.delete(k); } this.pinta(k); }
       E.sube1(); E.pasto.ver(G.cam);
       if (this.clima === 'lluvia') { this._ll = (this._ll || 0) + dt; if (this._ll > 0.5) { this._ll = 0; const c = []; for (let k = 0; k < this.N; k++) if (this.tipo[k] === SEMBRADO) c.push(k); if (c.length) { const k = c[Math.floor(Math.random() * c.length)]; this.suelo('regadera', this.cx(k), this.cz(k), 0.9, 0, 1); } } }
@@ -239,10 +250,11 @@
     // ---- guardar a medias
     guardar() {
       const rl = a => { let s = '', i = 0; while (i < a.length) { let j = i; while (j < a.length && a[j] === a[i]) j++; s += a[i] + (j - i).toString(36) + '.'; i = j; } return s; };
-      return { id: this.trab.id, sem: this.semilla, t: rl(Array.from(this.tipo, t => t === CRECE ? CORTO : t)), h: rl(this.hoja), y: rl(this.raya), o: this.objs.map(o => o.k === 'flor' ? o.est : Math.max(0, Math.round(o.hp / o.hp0 * 100))), g: this.gnomo.visto ? 1 : 0, s: this.sorpresas, w: this.trabajoHecho, extra: MV.job ? { bolsa: MV.job.bolsa, ganado: MV.job.ganado, fases: MV.job.fases } : null };
+      return { id: this.trab.id, sem: this.semilla, t: rl(Array.from(this.tipo, t => t === CRECE ? CORTO : t)), h: rl(this.hoja), y: rl(this.raya), o: this.objs.map(o => o.k === 'flor' ? o.est : Math.max(0, Math.round(o.hp / o.hp0 * 100))), f: this.objs.filter(o => o.k === 'arbusto').map(o => o.forma === o.sug ? '' : o.forma).join(), g: this.gnomo.visto ? 1 : 0, s: this.sorpresas, w: this.trabajoHecho, extra: MV.job ? { bolsa: MV.job.bolsa, ganado: MV.job.ganado, fases: MV.job.fases } : null };
     }
     restaurar(c) {
       const de = (s, a) => { let i = 0; s.split('.').forEach(p => { if (!p) return; const v = +p[0], n = parseInt(p.slice(1), 36); for (let k = 0; k < n && i < a.length; k++) a[i++] = v; }); }; de(c.t, this.tipo); de(c.h, this.hoja); de(c.y, this.raya); for (let k = 0; k < this.N; k++) { if (this.tipo[k] !== NADA) this.pinta(k); this.mHoja(k); } for (let k = 0; k < this.N; k++) if (this.tipo[k] === CORTO) this.vecinos(k);
+      if (c.f) { const f = c.f.split(','); this.objs.filter(o => o.k === 'arbusto').forEach((o, i) => { if (f[i]) this.rehacer(o, f[i]); }); }
       this.objs.forEach((o, i) => { const v = c.o[i]; if (v === undefined) return; if (o.k === 'flor') { if (o.est !== v) { o.est = v; this.verFlor(o); } return; } o.hp = o.hp0 * v / 100; if (o.k === 'arbusto') { o.m.userData.crece(v / 100); if (v <= 0 && o.m.userData.flores) o.m.userData.flores.visible = true; } if (v <= 0 && o.k !== 'arbusto') { o.m.visible = false; if (o.k === 'arbol') this.circ.splice(this.circ.indexOf(o.col), 1); } });
       this.gnomo.visto = !!c.g; this.sorpresas = c.s || []; this.trabajoHecho = c.w || 0; const f = { pasto: 0, hojas: 0, siembra: 0, riego: 0, maleza: 0, arbustos: 0, arboles: 0, flores: 0 };
       for (let k = 0; k < this.N; k++) { if (this.tipo[k] === ALTO) f.pasto++; if (this.hoja[k]) f.hojas++; if (this.tipo[k] === TIERRA) f.siembra++; if (this.tipo[k] === TIERRA || this.tipo[k] === SEMBRADO) f.riego++; } this.objs.forEach(o => { if (o.k === 'maleza' && o.hp > 0) f.maleza++; if (o.k === 'arbusto' && o.hp > 0) f.arbustos++; if (o.k === 'arbol' && o.hp > 0) f.arboles++; if (o.k === 'flor') { if (o.est === 0) f.flores++; if (o.est < 2) f.riego++; } }); for (const k in f) this.hecho[k] = this.tot[k] - f[k]; if (!f.pasto) this.orillas();

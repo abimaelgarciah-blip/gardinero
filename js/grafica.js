@@ -72,7 +72,7 @@
   G.hoja = function (tex, o) {
     o = o || {}; const id = 'hoja_' + tex + (o.id || ''), fade = { value: 0 }; if (MAT[id] && !o.propio) return MAT[id];
     const t = G.tex(tex, true, false); t.anisotropy = 4;
-    const m = new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, alphaTest: o.corte || 0.42, roughness: 0.72, color: o.color || '#ffffff', vertexColors: !!o.vc, envMapIntensity: 0.75 }); const am = (o.viento === undefined ? 0.05 : o.viento).toFixed(3), tam = (IMG[tex].width || 512).toFixed(1), alto = (IMG[tex].height || 512).toFixed(1);
+    const m = new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, alphaTest: o.corte || 0.42, roughness: 0.72, color: o.color || '#ffffff', vertexColors: !!o.vc, envMapIntensity: 0.75 }); if (o.brillo) { m.emissive = new T.Color(o.color); m.emissiveMap = t; m.emissiveIntensity = o.brillo; } const am = (o.viento === undefined ? 0.05 : o.viento).toFixed(3), tam = (IMG[tex].width || 512).toFixed(1), alto = (IMG[tex].height || 512).toFixed(1);
     sinVoltear(m, o.luz === undefined ? 0.5 : o.luz, s => {
       s.uniforms.uT = uni.t; s.uniforms.uV = uni.viento; s.uniforms.uFa = fade;
       s.vertexShader = 'uniform float uT;uniform float uV;\n' + s.vertexShader.replace('#include <project_vertex>', 'vec4 wv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wv=instanceMatrix*wv;\n#endif\n wv=modelMatrix*wv; float fa=wv.x*.7+wv.z*.9; float am=' + am + '*uV*clamp(wv.y*.35,0.,1.6); wv.xyz+=vec3(sin(uT*1.6+fa)+.4*sin(uT*4.3+fa*3.+wv.y*4.),.35*sin(uT*2.9+fa*2.),cos(uT*1.3+fa*1.2))*am; vec4 mvPosition=viewMatrix*wv; gl_Position=projectionMatrix*mvPosition;');
@@ -179,17 +179,37 @@
   G.pintar = function (c) { ren.info.reset(); domo.position.copy((c || cam).position); if (c || !comp) { ren.render(esc, c || cam); return; } comp.render(); };
 
   // ------------------------------------------------------------ pasto
-  // Mapa fino de estado (0.175 m): R altura · G tierra · B raya · A humedad. Las hojas y el suelo leen el mismo mapa.
-  const LAM = 4, PAR = 0.5; let geoHoj = null;
-  function hojas(n0) {
-    if (geoHoj) return geoHoj; const p = [], b = [], I = [], r = MV.rng(8), N = 96;
-    for (let i = 0; i < N; i++) { const x = r() * PAR - PAR / 2, z = r() * PAR - PAR / 2, an = r() * 2 * PI, le = 0.15 + r() * 0.75, az = r(), k = p.length / 3; [[-1, 0], [1, 0], [-0.82, 0.5], [0.82, 0.5], [0, 1]].forEach(q => { p.push(x, q[1], z); b.push(q[0], an, le, az); }); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
-    const P = new T.Float32BufferAttribute(p, 3), B = new T.Float32BufferAttribute(b, 4); geoHoj = [[1, 1], [0.45, 1.6], [0.17, 2.9]].map(([f, a]) => ({ P, B, I: new T.Uint16BufferAttribute(I.slice(0, Math.floor(N * f) * 9), 1), a })); return geoHoj;
+  // Mapa fino de estado (0.1 m): R altura · G tierra · B raya · A humedad. Las hojas y el suelo leen el mismo mapa.
+  const PAR = 0.5; let geoHoj = null;
+  // Cada parche lleva un colchón de follaje (rejilla que sigue la altura del mapa) y encima las hojas sueltas:
+  // así nunca se ve la tierra y el corte de la podadora deja un escalón nítido.
+  function hojas() {
+    if (geoHoj) return geoHoj; const p = [], b = [], I = [], r = MV.rng(8), N = 170, C = [];
+    for (let i = 0; i < N; i++) { const x = r() * PAR - PAR / 2, z = r() * PAR - PAR / 2, an = r() * 2 * PI, le = 0.1 + r() * 0.6, az = r(), k = p.length / 3; [[-1, 0], [1, 0], [-0.82, 0.5], [0.82, 0.5], [0, 1]].forEach(q => { p.push(x, q[1], z); b.push(q[0], an, le, az); }); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); }
+    [5, 5, 2].forEach(n => { const o = p.length / 3, q = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { p.push((i / n - 0.5) * PAR, 0, (j / n - 0.5) * PAR); b.push(9, 0, 0, 0.5); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i, c = a + n + 1; q.push(a, c, a + 1, a + 1, c, c + 1); } C.push(q); });
+    const P = new T.Float32BufferAttribute(p, 3), B = new T.Float32BufferAttribute(b, 4); geoHoj = [[1, 1], [0.4, 1.7], [0.12, 3.2]].map(([f, a], i) => ({ P, B, I: new T.Uint16BufferAttribute(C[i].concat(I.slice(0, Math.floor(N * f) * 9)), 1), a })); return geoHoj;
   }
-  const VPASTO = 'attribute vec4 aB;attribute vec4 iP;uniform sampler2D uE;uniform vec4 uR;uniform float uT,uV,uAn;uniform vec3 uJ;uniform vec3 uCa,uCb,uCc;varying vec3 vCol;varying float vAlto;\n' + RUIDO + 'vec3 pP;vec3 pN;void hacer(){ float ca=cos(iP.z),sa=sin(iP.z); vec2 ra=iP.xy+vec2(ca*position.x-sa*position.z,sa*position.x+ca*position.z); float mac=fbm(ra*.33+iP.w); vec2 des=(vec2(vn(ra*2.3),vn(ra*2.3+31.))-.5)*.3; vec4 e=texture2D(uE,(ra+des*step(.02,uR.z*0.+1.)-uR.xy)/uR.zw); vec4 e0=texture2D(uE,(ra-uR.xy)/uR.zw); float h=e.r; float hay=step(e.g,.45+.3*(aB.w-.5))*step(.012,h)*step(.02,e0.r); float an=aB.y+iP.z; float alto=smoothstep(.16,.42,h); float H=h*(.62+.62*aB.w)*(.8+.45*mac)*hay; float esp=alto*step(.93,aB.w); H*=1.+esp*.35; float t=position.y; vec2 dir=vec2(cos(an),sin(an)); vec2 lad=vec2(-dir.y,dir.x); float anc=(.0055+.0042*alto)*uAn*(1.-t*.25)*mix(1.,.55,esp)*(t>.9?mix(1.,0.,step(.9,t)):1.); if(esp>.5&&t>.4&&t<.6) anc*=.6; float cur=(aB.z*(.55+.5*alto))*t*t*H; float ry=(e.b*2.-1.)*(1.-alto); vec2 pos=ra+dir*cur+lad*aB.x*anc*hay; pos.y+=ry*t*H*.55; float on=sin(uT*1.5+ra.x*.42+ra.y*.31)*.5+sin(uT*2.7+ra.y*1.1+ra.x*.7)*.22+.25; pos+=vec2(.9,.4)*on*uV*.17*t*t*H; vec2 dj=ra-uJ.xz; float dd=length(dj); float pu=smoothstep(.85,.15,dd)*(.35+alto); pos+=dj/max(dd,.05)*pu*.42*t*H; pP=vec3(pos.x,H*t*(1.-.18*aB.z*t)*(1.-pu*.35),pos.y); pN=normalize(vec3(dir.x*.28+ry*.0,1.,dir.y*.28+ry*.34)); vec3 base=mix(uCb,uCa,clamp(mac*1.5-.25,0.,1.)); base=mix(base,uCc,alto*(.25+.55*smoothstep(.35,1.,t)*aB.w)); base*=1.+ry*.13; float seco=step(.955,fract(aB.w*37.3)); base=mix(base,vec3(.5,.43,.2),seco*.5); if(esp>.5) base=mix(base,vec3(.62,.53,.3),smoothstep(.45,.9,t)); vCol=base*mix(mix(.62,.3,alto),1.12,smoothstep(0.,.85,t)); vAlto=alto; }\n';
+  const VPASTO = `attribute vec4 aB;attribute vec4 iP;uniform sampler2D uE;uniform vec4 uR;uniform float uT,uV,uAn;uniform vec3 uJ;uniform vec3 uCa,uCb,uCc;varying vec3 vCol;varying vec3 vCo;
+`+ RUIDO + `vec3 pP;vec3 pN;
+    float alt(vec2 q){ return texture2D(uE,(q-uR.xy)/uR.zw).r; }
+    void hacer(){
+      float ca=cos(iP.z),sa=sin(iP.z); vec2 ra=iP.xy+vec2(ca*position.x-sa*position.z,sa*position.x+ca*position.z); float mac=fbm(ra*.33);
+      vec2 des=(vec2(vn(ra*2.3),vn(ra*2.3+31.))-.5)*.3; vec4 e=texture2D(uE,(ra-uR.xy)/uR.zw); float tie=texture2D(uE,(ra+des-uR.xy)/uR.zw).g; float h=e.r; float alto=smoothstep(.07,.14,h); float ry=(e.b*2.-1.)*(1.-alto);
+      vec3 base=mix(uCb,uCa,clamp(mac*1.5-.25,0.,1.));
+      if(aB.x>5.){ // colchón
+        float s=.62*(.88+.3*vn(ra*5.))*step(.012,h)*step(tie,.5); float k=.1; vec2 g=vec2(alt(ra+vec2(k,0.))-alt(ra-vec2(k,0.)),alt(ra+vec2(0.,k))-alt(ra-vec2(0.,k)))*s/(2.*k);
+        pP=vec3(ra.x,h*s-.004-.2*step(.5,tie)-.2*step(h,.012),ra.y); pN=normalize(vec3(-g.x,1.,-g.y)); vCo=vec3(ra,1.); vCol=mix(base*vec3(.98,.96,.82),uCb*.56,alto)*(1.+ry*.16)*mix(1.,.5,clamp(length(g)*.45,0.,1.)); return; }
+      float hay=step(tie,.45+.3*(aB.w-.5))*step(.012,h); float an=aB.y+iP.z; float H=h*(.7+.5*aB.w)*(.88+.26*mac)*hay; float esp=alto*step(.965,aB.w); H*=1.+esp*.3; float t=position.y;
+      vec2 dir=vec2(cos(an),sin(an)); vec2 lad=vec2(-dir.y,dir.x); float anc=(.0034+.0013*alto)*uAn*(1.-t*.25)*mix(1.,.6,esp)*(t>.9?0.:1.);
+      float cur=(aB.z*(.6+.4*alto))*t*t*H; vec2 pos=ra+dir*cur+lad*aB.x*anc*hay; pos.y+=ry*t*H*.6;
+      float on=sin(uT*1.3+ra.x*.42+ra.y*.31)*.5+sin(uT*2.3+ra.y*1.1+ra.x*.7)*.2+.2; pos+=vec2(.9,.4)*on*uV*.16*t*t*H;
+      vec2 dj=ra-uJ.xz; float dd=length(dj); float pu=smoothstep(.5,.12,dd)*(.3+.7*alto); pos+=dj/max(dd,.05)*pu*.4*t*H; pP=vec3(pos.x,H*t*(1.-.18*aB.z*t)*(1.-pu*.4),pos.y); pN=normalize(vec3(dir.x*.24,1.,dir.y*.24+ry*.34));
+      base=mix(base,mix(uCb*.86,uCc,smoothstep(.3,1.,t)*(.22+.34*aB.w)),alto); base*=(.9+.2*fract(aB.w*17.7))*(1.+ry*.16); base=mix(base,vec3(.46,.42,.22),step(.97,fract(aB.w*37.3))*.4); if(esp>.5) base=mix(base,vec3(.52,.48,.29),smoothstep(.5,.95,t)*.7);
+      vCo=vec3(ra,0.); vCol=base*mix(mix(.8,.48,alto),mix(1.16,1.,alto),smoothstep(0.,.85,t)); }
+`;
   function matHojas(R) {
-    const m = new T.MeshStandardMaterial({ roughness: 0.78, side: T.DoubleSide, envMapIntensity: 0.8 });
-    sinVoltear(m, 0.4, s => { Object.assign(s.uniforms, R); s.vertexShader = VPASTO + s.vertexShader.replace('#include <beginnormal_vertex>', 'hacer(); vec3 objectNormal=pN;').replace('#include <begin_vertex>', 'vec3 transformed=pP;'); s.fragmentShader = 'varying vec3 vCol;varying float vAlto;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vCol;'); }, 'pasto'); return m;
+    const m = new T.MeshStandardMaterial({ roughness: 0.82, side: T.DoubleSide, envMapIntensity: 0.8 });
+    sinVoltear(m, 0.4, s => { Object.assign(s.uniforms, R, { uCe: { value: G.tex('cesped', true) } }); s.vertexShader = VPASTO + s.vertexShader.replace('#include <beginnormal_vertex>', 'hacer(); vec3 objectNormal=pN;').replace('#include <begin_vertex>', 'vec3 transformed=pP;'); s.fragmentShader = 'varying vec3 vCol;varying vec3 vCo;uniform sampler2D uCe;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=vCol; if(vCo.z>.5){ float lu=dot(texture2D(uCe,vCo.xy*.9).rgb,vec3(.3,.6,.1))*4.2; diffuseColor.rgb*=.42+lu*.62; }'); }, 'pasto'); return m;
   }
   // zonas: lista de parches [x, z]; est: textura de estado con origen y tamaño
   class Pasto {
@@ -199,16 +219,16 @@
       this.mats = L.map(q => matHojas(Object.assign({}, this.R, { uAn: { value: q.a } })));
       for (const k in D) { const a = new T.InstancedBufferAttribute(new Float32Array(D[k]), 4), q = k.split(',').map(v => v * 5 + 2.5), S = new T.Sphere(new T.Vector3(q[0], 0.3, q[1]), 4); const gs = L.map(l => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', l.P); g.setAttribute('aB', l.B); g.setAttribute('iP', a); g.setIndex(l.I); g.instanceCount = D[k].length / 4; g.boundingSphere = S; return g; }), m = new T.Mesh(gs[0], this.mats[0]); m.receiveShadow = true; m.userData.cannotReceiveAO = true; this.g.add(m); this.tro.push({ m, gs, x: q[0], z: q[1] }); }
     }
-    ver(c) { const p = c.position, e = [0.36, 0.55, 1][G.nivel || 0]; for (const t of this.tro) { const d = Math.hypot(t.x - p.x, t.z - p.z, p.y * 0.8), i = d < 11 * e ? 0 : d < 24 * e ? 1 : 2; t.m.visible = d < 85 * e; if (t.m.geometry !== t.gs[i]) { t.m.geometry = t.gs[i]; t.m.material = this.mats[i]; } } }
+    ver(c) { const p = c.position, e = [0.36, 0.5, 1][G.nivel || 0]; for (const t of this.tro) { const d = Math.hypot(t.x - p.x, t.z - p.z, p.y * 0.8), i = d < 8 * e ? 0 : d < 18 * e ? 1 : 2; t.m.visible = d < 85 * e; if (t.m.geometry !== t.gs[i]) { t.m.geometry = t.gs[i]; t.m.material = this.mats[i]; } } }
     destruir() { this.tro.forEach(t => t.gs.forEach(g => g.dispose())); this.mats.forEach(m => m.dispose()); }
   }
-  G.Pasto = Pasto; G.PAR = PAR; G.LAM = LAM;
+  G.Pasto = Pasto; G.PAR = PAR;
   // Suelo que mezcla césped, tierra seca y tierra mojada según el mismo mapa.
   G.matSuelo = function (est, x0, z0, w, h, col) {
     const m = new T.MeshStandardMaterial({ roughness: 0.95, map: G.tex('cesped', true), normalMap: G.tex('tierra_n'), envMapIntensity: 0.8 });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { uE: { value: est }, uR: { value: new T.Vector4(x0, z0, w, h) }, uTi: { value: G.tex('tierra', true) }, uCa: { value: new T.Color(col[0]) }, uCb: { value: new T.Color(col[1]) } });
       s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xz;');
-      s.fragmentShader = 'varying vec2 vW;uniform sampler2D uE,uTi;uniform vec4 uR;uniform vec3 uCa,uCb;float gTi,gMo;\n' + RUIDO + s.fragmentShader.replace('#include <map_fragment>', 'vec2 des=(vec2(vn(vW*2.3),vn(vW*2.3+31.))-.5)*.3; vec4 e=texture2D(uE,(vW+des-uR.xy)/uR.zw); float mac=fbm(vW*.33); gTi=smoothstep(.34,.62,e.g+(vn(vW*7.)-.5)*.34); gMo=e.a; vec3 ce=texture2D(map,vW*.45).rgb; float lu=dot(ce,vec3(.3,.6,.1))*4.2; vec3 cg=mix(uCb,uCa,clamp(mac*1.5-.25,0.,1.))*(.28+lu*.62)*(1.+(e.b*2.-1.)*.09); cg*=mix(1.,.45,smoothstep(.16,.42,e.r)); vec3 ct=texture2D(uTi,vW*.62).rgb*vec3(1.35,1.62,1.36)*(.8+.5*fbm(vW*1.3)); ct*=mix(1.,.42,gMo); diffuseColor.rgb=mix(cg,ct,gTi);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.97,mix(.95,.5,gMo),gTi);').replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP_TANGENTSPACE\n vec3 mapN=texture2D(normalMap,vW*.62).xyz*2.-1.; mapN.xy*=mix(.35,1.2,gTi); normal=normalize(tbn*mapN);\n#endif'); };
+      s.fragmentShader = 'varying vec2 vW;uniform sampler2D uE,uTi;uniform vec4 uR;uniform vec3 uCa,uCb;float gTi,gMo;\n' + RUIDO + s.fragmentShader.replace('#include <map_fragment>', 'vec2 des=(vec2(vn(vW*2.3),vn(vW*2.3+31.))-.5)*.3; vec4 e=texture2D(uE,(vW+des-uR.xy)/uR.zw); float mac=fbm(vW*.33); gTi=smoothstep(.34,.62,e.g+(vn(vW*7.)-.5)*.34); gMo=e.a; vec3 ce=texture2D(map,vW*.45).rgb; float lu=dot(ce,vec3(.3,.6,.1))*4.2; vec3 cg=mix(uCb,uCa,clamp(mac*1.5-.25,0.,1.))*(.28+lu*.62)*(1.+(e.b*2.-1.)*.09); cg*=mix(1.,.5,smoothstep(.07,.14,texture2D(uE,(vW-uR.xy)/uR.zw).r)); vec3 ct=texture2D(uTi,vW*.62).rgb*vec3(1.35,1.62,1.36)*(.8+.5*fbm(vW*1.3)); ct*=mix(1.,.42,gMo); diffuseColor.rgb=mix(cg,ct,gTi);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.97,mix(.95,.5,gMo),gTi);').replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP_TANGENTSPACE\n vec3 mapN=texture2D(normalMap,vW*.62).xyz*2.-1.; mapN.xy*=mix(.35,1.2,gTi); normal=normalize(tbn*mapN);\n#endif'); };
     return m;
   };
   // Terreno de afuera: césped con manchas amplias para que no se note la repetición.

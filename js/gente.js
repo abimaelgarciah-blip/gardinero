@@ -20,6 +20,8 @@
     });
     // centro del puño: por ahí pasa el mango
     const H = d.huesos.map(h => V(...h)), pu = [0, 1].map(l => { const hb = l ? 10 : 7, g = partes.find(p => p.k === 'piel').g, a = g.attributes, m = H[hb], n = V(...d.nudillos[l]), e = n.clone().sub(m), L = e.lengthSq(), c = V(), q = V(); let s = 0; for (let i = 0; i < a.position.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (a.skinIndex.array[i * 4 + k] === hb) w += a.skinWeight.array[i * 4 + k]; if (w < 0.6) continue; q.fromBufferAttribute(a.position, i); const t = q.clone().sub(m).dot(e) / L; if (t < 0.7) continue; c.add(q); s++; } c.multiplyScalar(1 / Math.max(1, s)); const ej = V(...d.indice[l]).sub(V(...d.menique[l])).normalize(), ad = e.clone().addScaledVector(ej, -e.dot(ej)).normalize(); return { off: c.sub(m), B0: base(ej, ad) }; });
+    // guantes de trabajo: se pintan los vértices de cada mano, hasta la muñeca
+    if (/^jardiner/.test(id)) { const q = partes.find(p => p.k === 'piel'), a = q.g.attributes, n = a.position.count, c = new Float32Array(n * 3).fill(1), G3 = [0.3, 0.31, 0.27], v = V(); for (let i = 0; i < n; i++) { let w = 0, l = 0; for (let k = 0; k < 4; k++) { const b = a.skinIndex.array[i * 4 + k]; if (b === 7 || b === 10) { w += a.skinWeight.array[i * 4 + k]; l = b === 10 ? 1 : 0; } } v.fromBufferAttribute(a.position, i).sub(H[l ? 10 : 7]); const eje = H[l ? 10 : 7].clone().sub(H[l ? 9 : 6]).normalize(); if (w > 0.45 || w > 0.02 && v.dot(eje) > -0.035) for (let k = 0; k < 3; k++) c[i * 3 + k] = G3[k]; } q.g.setAttribute('color', new T.BufferAttribute(c, 3)); q.m.vertexColors = true; q.m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'float gu=smoothstep(.75,.6,vColor.r); vec3 tela=vColor.rgb*(.55+dot(diffuseColor.rgb,vec3(.3,.6,.1))*1.1); diffuseColor.rgb=mix(diffuseColor.rgb,tela,gu);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.95,gu);'); }; }
     DAT[id] = { id, H, partes, tex, pu, alto: d.coronilla, ropas: {} };
   })());
 
@@ -30,10 +32,13 @@
   // Pinta la mezclilla de otro color conservando arrugas y costuras
   function ropa(D, c) {
     if (!c) return null; if (D.ropas[c]) return D.ropas[c]; const i = D.tex.ropa.image, cv = document.createElement('canvas'); cv.width = i.width; cv.height = i.height; const x = cv.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data, k = new T.Color(c), h = k.getHex(T.SRGBColorSpace), R = h >> 16, Gr = (h >> 8) & 255, B = h & 255;
-    for (let q = 0; q < a.length; q += 4) { const r = a[q], g = a[q + 1], b = a[q + 2], s = MV.clamp((b - r - 6) / 22, 0, 1); if (!s) continue; const l = (r * 0.3 + g * 0.59 + b * 0.11) / 92; a[q] += (Math.min(255, R * l) - r) * s; a[q + 1] += (Math.min(255, Gr * l) - g) * s; a[q + 2] += (Math.min(255, B * l) - b) * s; }
+    for (let q = 0; q < a.length; q += 4) { const r = a[q], g = a[q + 1], b = a[q + 2], s = MV.clamp((b - r - 6) / 22, 0, 1); if (!s) { if (Math.min(r, g, b) > 150 && Math.max(r, g, b) - Math.min(r, g, b) < 26) { a[q] = r * 0.74; a[q + 1] = g * 0.75; a[q + 2] = b * 0.72; } continue; } const l = (r * 0.3 + g * 0.59 + b * 0.11) / 92; a[q] += (Math.min(255, R * l) - r) * s; a[q + 1] += (Math.min(255, Gr * l) - g) * s; a[q + 2] += (Math.min(255, B * l) - b) * s; }
     x.putImageData(d, 0, 0); const t = new T.Texture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return D.ropas[c] = t;
   }
 
+  // Zancada (dos pasos, en metros) y fracción de apoyo según la velocidad
+  const sua = x => { x = MV.clamp(x, 0, 1); return x * x * (3 - 2 * x); }, _i = Q();
+  function zancada(v) { const run = sua((v - 2.5) / 1.3), w = 0.62 + 0.52 * Math.min(v, 2.6); return [MV.lerp(w, 0.85 + 0.42 * v, run), MV.lerp(0.62 - 0.03 * Math.min(v, 2.6), 0.37, run)]; }
   // ------------------------------------------------------------ persona
   class Persona {
     constructor(id, o) {
@@ -51,33 +56,58 @@
       const e = this.P[i + 1].copy(S).addScaledVector(d, L[0] * ca).addScaledVector(p, L[0] * sa), f = this.P[i + 2].copy(S).addScaledVector(d, D), u = V().subVectors(e, S), l = V().subVectors(f, e), n = lat || V().crossVectors(u, l).normalize(); if (!lat && n.lengthSq() < 0.5) n.crossVectors(p, d).negate(); this.W[i].copy(base(u, n)).multiply(B[0]); this.W[i + 1].copy(base(l, n)).multiply(B[1]);
     }
     hijo(i) { const p = PADRE[i], H = this.D.H; this.P[i].copy(H[i]).sub(H[p]).applyQuaternion(this.W[p]).add(this.P[p]); }
-    // e: vel, t, paso, manos [izq, der] {p, d}, agacha, inclina, giro, mira, sienta {p, pies}, saluda
+    // e: vel, t, paso, manos [izq, der] {p, d, w}, agacha, inclina, giro, mira, sienta {p, pies}, saluda, empuja
+    // Ciclo: en fase 0 apoya el talón izquierdo. Brazos y hombros van al revés de las piernas, como al caminar de verdad.
     pose(e) {
-      const H = this.D.H, W = this.W, P = this.P, v = e.vel || 0, k = MV.clamp(v / 0.7, 0, 1), run = MV.clamp((v - 1.9) / 2.2, 0, 1), t = e.t || 0, ph = (e.paso || 0) % 1, ag = e.agacha || 0, inc = (e.inclina || 0) + 0.03 * k + 0.13 * run, giro = e.giro || 0, res = Math.sin(t * 1.6) * 0.012, eu = new T.Euler();
-      const bob = k * (0.018 + 0.035 * run) * Math.cos(ph * 4 * PI + (run > 0.5 ? PI : 0)) - 0.02 * k - 0.045 * run, tw = Math.sin(ph * 2 * PI) * 0.1 * k * (1 + run * 0.6);
-      P[0].copy(H[0]); if (e.sienta) P[0].copy(e.sienta.p); else { P[0].y += bob - ag * 0.42; P[0].z -= ag * 0.16 + (e.inclina || 0) * 0.12; P[0].x += Math.sin(ph * 2 * PI) * 0.018 * k * (1 - run); }
-      W[0].setFromEuler(eu.set(inc * 0.25 + ag * 0.25, tw + giro * 0.3, Math.cos(ph * 2 * PI) * 0.03 * k, 'YXZ')); this.hijo(1); W[1].setFromEuler(eu.set(inc * 0.6 + ag * 0.55 + res * 0.4, giro * 0.65 - tw * 0.2, 0, 'YXZ')); this.hijo(2); W[2].setFromEuler(eu.set(inc + ag * 0.75 + res, giro - tw * 0.9, 0, 'YXZ')); this.hijo(3); const mi = e.mira || [0.12, 0]; W[3].setFromEuler(eu.set(inc * 0.5 + ag * 0.5, giro * 0.45 + mi[1] * 0.4, 0, 'YXZ')); this.hijo(4); W[4].setFromEuler(eu.set(mi[0] + ag * 0.35, mi[1] + giro * 0.2, Math.sin(t * 0.6) * 0.015, 'YXZ'));
-      // piernas
-      const zan = MV.lerp(MV.lerp(1.1, 1.45, MV.clamp(v / 1.9, 0, 1)), 2.6, run), st = MV.lerp(0.62, 0.36, run), s = zan * st;
+      const H = this.D.H, W = this.W, P = this.P, v = e.vel || 0, k = sua(v / 0.6), run = sua((v - 2.5) / 1.3), t = e.t || 0, ph = (e.paso || 0) % 1, a = ph * 2 * PI, co = Math.cos(a), si = Math.sin(a), ag = e.agacha || 0, inc = (e.inclina || 0) + 0.035 * k + 0.1 * run, giro = e.giro || 0, res = Math.sin(t * 1.5) * 0.01, eu = new T.Euler(), quieto = 1 - k;
+      const am = e.empuja ? 0.45 : 1, bob = k * (MV.lerp(-0.017, 0.03, run) * Math.cos(2 * a - 0.5) - 0.022 - 0.03 * run), pel = -co * 0.085 * k * am, hom = co * 0.11 * k * am, peso = Math.sin(t * 0.45) * 0.02 * quieto * (e.sienta ? 0 : 1);
+      P[0].copy(H[0]); if (e.sienta) P[0].copy(e.sienta.p); else { P[0].y += bob - ag * 0.42 - 0.006 * quieto; P[0].z -= ag * 0.16 + (e.inclina || 0) * 0.1; P[0].x += si * 0.024 * k * (1 - 0.6 * run) + peso; }
+      W[0].setFromEuler(eu.set(inc * 0.25 + ag * 0.25, pel + giro * 0.3, si * 0.035 * k + peso * 0.8, 'YXZ')); this.hijo(1); W[1].setFromEuler(eu.set(inc * 0.6 + ag * 0.55 + res * 0.4, giro * 0.65 + hom * 0.35, -si * 0.012 * k - peso * 0.4, 'YXZ')); this.hijo(2); W[2].setFromEuler(eu.set(inc + ag * 0.75 + res, giro + hom, -si * 0.02 * k - peso * 0.7, 'YXZ')); this.hijo(3);
+      const mi = e.mira || [0.1, 0]; W[3].setFromEuler(eu.set(inc * 0.45 + ag * 0.5, giro * 0.45 + hom * 0.4 + mi[1] * 0.4, 0, 'YXZ')); this.hijo(4); W[4].setFromEuler(eu.set(mi[0] + ag * 0.35 + Math.cos(2 * a) * 0.008 * k, mi[1] + giro * 0.2, Math.sin(t * 0.6) * 0.012, 'YXZ'));
+      // piernas: el tobillo sigue talón, planta, punta y vuelo; en el apoyo retrocede justo lo que avanza el cuerpo
+      const [zan, st] = zancada(v), s = zan * st;
       [11, 15].forEach((i, l) => {
-        this.hijo(i); const an = H[i + 2], f = V(an.x * (1 - 0.25 * run * k), an.y, an.z + ag * (l ? -0.16 : 0.2)); let pit = 0, q = (ph + l * 0.5) % 1;
-        if (e.sienta) f.copy(e.sienta.pies[l]); else if (k > 0) { let z, y = 0; if (q < st) { const u = q / st; z = s * (0.5 - u); pit = u < 0.2 ? -0.28 * (1 - u / 0.2) * (1 - run) : u > 0.62 ? (u - 0.62) * 1.9 : 0; y = u > 0.62 ? (u - 0.62) * 0.26 : 0; } else { const u = (q - st) / (1 - st), h = u * u * (3 - 2 * u); z = s * (-0.5 + h); y = Math.sin(u * PI) * MV.lerp(0.07, 0.24, run) + 0.1 * (1 - u); pit = MV.lerp(0.72, -0.28, h) + run * 0.7 * Math.sin(u * PI); } f.z += z * k - 0.06 * run; f.y += y * k; pit *= k; }
-        if (ag > 0.3 && l) { f.y += 0.05; pit = 0.6; } const lat = X.clone().applyQuaternion(W[0]), pole = V(l ? -0.12 - ag * 0.2 : 0.12 + ag * 0.2, 0.1, 1); lat.addScaledVector(Y, 0); this.cad(i, this.LP[l], this.BP[l], f, pole, null); // el eje de la rodilla se rehace con la pierna ya doblada
+        this.hijo(i); const an = H[i + 2], f = V(an.x * (1 - 0.3 * k), an.y, an.z + ag * (l ? -0.16 : 0.2)); let pit = 0; const q = (ph + l * 0.5) % 1;
+        if (e.sienta) f.copy(e.sienta.pies[l]); else if (k > 0) {
+          let z, y = 0; const PU = 0.62 + 0.18 * run; if (q < st) { const u = q / st; z = s * (0.5 - u); if (u < 0.16) { pit = -0.3 * (1 - u / 0.16) * (1 - run); y = -pit * 0.05; } else if (u > 0.55) { pit = PU * Math.pow((u - 0.55) / 0.45, 1.7); y = Math.sin(pit) * 0.135; z += (1 - Math.cos(pit)) * 0.135; } }
+          else { const u = (q - st) / (1 - st), m = -s * (1 - st) / st, u2 = u * u, u3 = u2 * u, y0 = Math.sin(PU) * 0.135, z0 = -0.5 * s + (1 - Math.cos(PU)) * 0.135; z = (2 * u3 - 3 * u2 + 1) * z0 + (u3 - 2 * u2 + u) * m * 0.5 + (-2 * u3 + 3 * u2) * 0.5 * s + (u3 - u2) * m * 0.7; y = y0 * Math.pow(1 - u, 1.6) + MV.lerp(0.05, 0.2, run) * Math.pow(Math.sin(Math.pow(u, 0.75) * PI), 1.3) + 0.015 * u * (1 - run); pit = u < 0.62 ? MV.lerp(PU + 0.45 * Math.sin(u / 0.62 * PI) * (0.4 + run), 0, sua(u / 0.62)) : MV.lerp(0, -0.3 * (1 - run), sua((u - 0.62) / 0.38)); }
+          f.z += z * k - 0.05 * run; f.y += y * k; pit *= k; }
+        if (ag > 0.3 && l) { f.y += 0.05; pit = 0.6; } const pole = V(l ? -0.1 - ag * 0.2 : 0.1 + ag * 0.2, 0.1, 1); this.cad(i, this.LP[l], this.BP[l], f, pole, null); // el eje de la rodilla se rehace con la pierna ya doblada
         const u = V().subVectors(P[i + 1], P[i]), w = V().subVectors(P[i + 2], P[i + 1]), n = V().crossVectors(u, pole).negate(); n.addScaledVector(u, -n.dot(u) / u.lengthSq()).normalize(); if (n.x < 0) n.negate(); W[i].copy(base(u, n)).multiply(this.BP[l][0]); n.addScaledVector(w, -n.dot(w) / w.lengthSq()).normalize(); W[i + 1].copy(base(w, n)).multiply(this.BP[l][1]);
-        W[i + 2].setFromEuler(eu.set(pit, 0, 0)); this.hijo(i + 3); W[i + 3].setFromEuler(eu.set(pit > 0.25 ? pit * 0.45 : pit, 0, 0));
+        W[i + 2].setFromEuler(eu.set(pit, 0, 0)); this.hijo(i + 3); W[i + 3].setFromEuler(eu.set(pit > 0.2 ? 0.2 + (pit - 0.2) * 0.25 : pit, 0, 0));
       });
-      // brazos
+      // brazos: lo libre se balancea desde el hombro; con herramienta la mano va al mango y la muñeca sigue al antebrazo
+      this.falla = 0;
       [5, 8].forEach((i, l) => {
-        this.hijo(i); const sg = l ? -1 : 1, m = e.manos && e.manos[l], tg = V(), pu = this.D.pu[l], L = this.L[l];
-        if (m) { const q = W[i + 2], a = m.d.clone().normalize(), dir = m.p.clone().sub(P[i]); if (m.b) dir.copy(m.b); q.copy(base(a, dir)).multiply(pu.B0.clone().invert()); tg.copy(pu.off).applyQuaternion(q).negate().add(m.p); this.cad(i, L, this.BB[l], tg, m.polo || V(sg * 0.75, -0.8, -0.45), null); return; }
-        const sw = -Math.sin(ph * 2 * PI) * sg * k, al = L[0] + L[1]; if (e.saluda && l) { tg.set(P[i].x - 0.24, P[i].y + 0.33, P[i].z + 0.18).x += Math.sin(t * 8) * 0.09; this.cad(i, L, this.BB[l], tg, V(-1, -0.6, 0), null); W[i + 2].copy(W[i + 1]); return; }
-        tg.set(sg * (0.1 + 0.02 * k), -al * MV.lerp(0.975, 0.62, run) + 0.02, sw * MV.lerp(0.24, 0.3, run) + 0.05 + run * 0.17).applyEuler(eu.set(0, giro, 0)).add(P[i]); this.cad(i, L, this.BB[l], tg, V(sg * 0.25, -0.2, -1), null); W[i + 2].copy(W[i + 1]);
+        this.hijo(i); const sg = l ? -1 : 1, m = e.manos && e.manos[l], pu = this.D.pu[l], L = this.L[l], al = L[0] + L[1], wm = m ? m.w === undefined ? 1 : m.w : 0;
+        const li = V(); let pl = V(sg * 0.35, -0.15, -1); if (e.saluda && l) { li.set(P[i].x - 0.24, P[i].y + 0.33, P[i].z + 0.18).x += Math.sin(t * 8) * 0.09; pl = V(-1, -0.6, 0); }
+        else { const sw = -co * sg * k * MV.lerp(0.42, 0.52, run), co2 = 0.16 + 0.12 * k + 0.95 * run + Math.max(0, sw) * 0.45, th = sw + 0.04 - 0.3 * run; li.set(sg * 0.055 - sg * 0.03 * run * Math.max(0, sw), -Math.cos(th) * L[0] - Math.cos(th + co2) * L[1], Math.sin(th) * L[0] + Math.sin(th + co2) * L[1]).applyEuler(eu.set(0, giro * 0.8, 0)).add(P[i]); }
+        if (!wm) { this.cad(i, L, this.BB[l], li, pl, null); W[i + 2].copy(W[i + 1]); return; }
+        const eje = m.d.clone().normalize().multiplyScalar(m.k && m.k.s || 1), po = m.polo || V(sg * 0.45, -0.75, -0.95), q = W[i + 2], tg = V(), dir = m.p.clone().sub(P[i]);
+        const mano = () => { for (let it = 0; it < 3; it++) { q.copy(base(eje, dir)).multiply(_i.copy(pu.B0).invert()); tg.copy(pu.off).applyQuaternion(q).negate().add(m.p); if (wm < 1) tg.lerp(li, 1 - wm); this.falla = Math.max(this.falla, (tg.distanceTo(P[i]) - al) * wm); this.cad(i, L, this.BB[l], tg, po, null); dir.subVectors(m.p, P[i + 1]); } return Math.abs(q.dot(W[i + 1])); }; const c1 = mano(); if (m.k && !m.k.s) { m.k.s = 1; eje.negate(); if (mano() > c1 + 0.03) m.k.s = -1; else { eje.negate(); mano(); } } // el pulgar mira hacia donde la muñeca queda más derecha
+        if (wm < 1) q.slerp(W[i + 1], 1 - wm);
       });
       const q = Q(); this.b.forEach((b, i) => { const p = PADRE[i]; if (p < 0) { b.position.copy(P[0]); b.quaternion.copy(W[0]); } else b.quaternion.copy(q.copy(W[p]).invert().multiply(W[i])); });
     }
-    // Mantiene el pie en el suelo: cada ciclo avanza lo que recorre la zancada
-    ciclo(d, v) { const run = MV.clamp((v - 1.9) / 2.2, 0, 1); this.pasoP += d / MV.lerp(MV.lerp(1.1, 1.45, MV.clamp(v / 1.9, 0, 1)), 2.6, run); return this.pasoP; }
+    // Cada ciclo avanza lo que recorre la zancada: el pie no patina
+    ciclo(d, v) { this.pasoP += d / zancada(v)[0]; return this.pasoP; }
     liberar() { if (this.mr) this.mr.dispose(); this.sk.dispose(); }
   }
   N.Persona = Persona;
+
+  // Coloca la herramienta y las manos. o: {vel, t, paso, w golpe 1→0, usa, riega, lleva 0..1, agacha, mira}
+  // lleva = 1: va colgada de la mano derecha, al costado; 0: lista para trabajar con las dos manos.
+  const _t = V(), _r = Q(), _u = V(0, 1, 0), _h = V(), ME = [{ p: V(), d: V() }, { p: V(), d: V() }];
+  N.usar = function (per, herr, o) {
+    const d = herr && herr.userData.h, e = { vel: o.vel, t: o.t, paso: o.paso, manos: null, mira: o.mira, agacha: 0 }, w = o.w || 0, b = Math.sin(w * PI); if (!d) return per.pose(e);
+    if (d.k) d.k(herr, w, o); if (d.vib && (o.usa || o.riega)) herr.position.y += Math.random() * 0.004; const ll = d.lleva ? sua(o.lleva || 0) : 0, monta = d.pose === 'monta', k = monta ? 0 : sua(o.vel / 1.2), a = (o.paso || 0) * 2 * PI;
+    if (d.pose !== 'empuja' && !monta) { herr.position.y += 0.012 * k * Math.cos(2 * a - 0.5); herr.position.x += Math.sin(a) * 0.015 * k; }
+    if (ll) { const q = d.lleva; _h.set(q.h[0], q.h[1] + 0.012 * k * Math.cos(2 * a - 0.5), q.h[2] + Math.cos(a) * 0.075 * k); _t.copy(q.p).applyQuaternion(q.q).negate().add(_h); herr.position.lerp(_t, ll); herr.quaternion.slerp(q.q, ll); if (d.sep) herr.userData.cierra(ll); }
+    const G2 = d.gi.map((g, i) => { if (!g) return null; const m = ME[i]; m.p.copy(g.p); m.d.copy(g.d); m.w = i ? 1 : 1 - ll; m.k = null; if (!ll) { const sg = herr.userData.sg || (herr.userData.sg = [{}, {}]); m.k = sg[i]; } else if (herr.userData.sg && herr.userData.sg[i].s === -1) m.d.negate(); if (d.sep) { const an = (i ? -1 : 1) * (herr.userData.abre || 0); m.p.applyAxisAngle(_u, an); m.d.applyAxisAngle(_u, an); } if (ll && i) { m.p.lerp(d.lleva.p, ll); m.d.lerp(d.lleva.d, ll).normalize(); } return m; });
+    // si un brazo no alcanza, la herramienta se acerca al cuerpo en vez de soltarse
+    if (d.pose !== 'empuja' && !monta) for (let z = 0; z < 6; z++) { herr.updateMatrix(); G2.forEach((m, i) => { if (!m || m.w < 0.5) return; const S = per.P[i ? 8 : 5], L = per.L[i], al = (L[0] + L[1]) * 0.93; _t.copy(m.p).applyMatrix4(herr.matrix).sub(S); const l = _t.length(); if (l > al && !i && d.gi[0].p.x === 0 && d.gi[0].p.z === 0 && d.gi[1] && d.gi[1].p.x === 0 && m.p.distanceTo(G2[1].p) > 0.24) { m.p.lerp(G2[1].p, 0.2); return; } if (l > al) { herr.position.addScaledVector(_t, (al - l) / l); herr.updateMatrix(); } }); }
+    herr.updateMatrix(); G2.forEach(m => { if (m) { m.p.applyMatrix4(herr.matrix); m.d.transformDirection(herr.matrix); } }); e.manos = G2; const f = 1 - ll;
+    e.inclina = ((d.inc || 0) + (d.inG || 0) * b) * f; e.agacha = o.agacha || 0; e.empuja = d.pose === 'empuja'; if (d.gG && w > 0) e.giro = -d.gG * (w > 0.62 ? sua((1 - w) / 0.38) : w > 0.42 ? 1 - Math.pow((0.62 - w) / 0.2, 1.6) * 1.4 : -0.4 * sua(w / 0.42)); if (monta) { e.vel = 0; e.empuja = false; e.sienta = { p: V(...d.asiento), pies: d.pies.map(q => V(...q)) }; }
+    per.pose(e);
+  };
 })();
