@@ -67,10 +67,9 @@ var MV = {};
   // alcance de las herramientas de suelo, en metros
   MV.RADIO = { rastrillo: [0.6, 0.75, 0.95, 1.2, 1.55, 1.95], semillas: [0.8, 0.95, 1.2, 1.45, 1.8, 2.2], regadera: [0.75, 0.9, 1.15, 1.45, 1.8, 2.2] };
   // cada podadora corta justo lo que mide su plato: [ancho, largo]
-  MV.PLATO = [[0.6, 0.3], [0.66, 0.45], [0.76, 0.45], [0.88, 0.5], [1.25, 0.6], [1.5, 0.7]];
+  MV.PLATO = [[0.69, 0.3], [0.76, 0.45], [0.875, 0.45], [1.01, 0.5], [1.44, 0.6], [1.725, 0.7]];
   MV.alcance = (id, n) => id === 'podadora' ? MV.PLATO[n - 1][0] / 2 : MV.RADIO[id][n - 1];
-  MV.VEL_PODA = [1.9, 2, 2.15, 2.35, 2.8, 3.3];      // m/s al empujar o montar
-  MV.GIRO_PODA = [1.5, 1.55, 1.6, 1.7, 1.25, 1.75];  // rad/s: una máquina no gira en seco
+  MV.VEL_PODA = [2.2, 2.3, 2.45, 2.65, 3.1, 3.6];      // m/s al empujar o montar
   MV.paso1 = (botas, id, n) => id === 'podadora' ? MV.VEL_PODA[n - 1] * (1 + 0.03 * (botas - 1)) : MV.EQUIPO.botas.val[botas - 1];
   MV.RADIO_TIJERA = [0.13, 0.15, 0.18, 0.2, 0.24, 0.29]; // metros que abarca cada corte en la poda detallada
   MV.potencia = niv => Math.pow(1.8, niv - 1);

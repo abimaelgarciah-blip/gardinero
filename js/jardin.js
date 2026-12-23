@@ -221,9 +221,12 @@
       if (o.k === 'flor') { fx('raiz'); Q.emite(o.x, 0.35, o.z, '#5d4030', 5, 1.7); if (o.hp <= 0) { o.est = 1; this.verFlor(o); fx('pop'); this.sumar('flores', 1, o.x, o.z); } }
     }
     anima(m, tipo, fin, espera) { this.anim.push({ m, tipo, t: -(espera || 0), fin, e: m.scale.clone(), y: m.position.y }); }
-    // Con muy poco pendiente, el resto del suelo se completa solo: nadie busca la última hojita.
+    // Al 95 % la tarea se completa sola: nadie busca la última hojita. Los arbustos y los árboles se terminan a mano.
     remate(tarea) {
-      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || f > Math.max(6, this.tot[tarea] * 0.04) || !this.abierta(tarea)) return; const q = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA] }[tarea]; for (let k = 0; k < this.N; k++) if (q[1](k)) tarea === 'pasto' ? this.podado(k) : this.suelo(q[0], this.cx(k), this.cz(k), 0.4, 0, 1);
+      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || !this.abierta(tarea) || f > Math.max({ pasto: 6, hojas: 6, siembra: 6 }[tarea] || 0, this.tot[tarea] * 0.05 + 1e-6)) return;
+      const suelo = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA], riego: ['regadera', k => this.tipo[k] === SEMBRADO] }[tarea], ob = this.objs.filter(o => tarea === 'maleza' ? o.k === 'maleza' && o.hp > 0 : o.k === 'flor' && o.est === { flores: 0, riego: 1 }[tarea]);
+      if (tarea === 'riego') { let n = ob.length; for (let k = 0; k < this.N; k++) if (suelo[1](k)) n++; if (n < f) return; } // aún falta sembrar o plantar
+      if (suelo) for (let k = 0; k < this.N; k++) if (suelo[1](k)) tarea === 'pasto' ? this.podado(k) : this.suelo(suelo[0], this.cx(k), this.cz(k), 0.4, 0, 1); ob.forEach(o => { if (tarea === 'riego') { if (o.est === 1) this.florece(o); } else this.golpe(o, 1e9); });
     }
     avance() { let s = 0, w = 0; for (const k in this.tot) if (this.tot[k]) { const p = { pasto: 3, arbustos: 2, arboles: 1.5 }[k] || 1; w += p; s += p * this.hecho[k] / this.tot[k]; } return w ? s / w : 1; }
     faltantes(h) { // puntos pendientes de una herramienta, para el rastreador
@@ -247,7 +250,7 @@
       const J = MV.j; for (let i = this.drops.length - 1; i >= 0; i--) { const q = this.drops[i]; q.t += dt; q.m.children[0].rotation.y += dt * 1.4; q.m.position.y = 0.55 + Math.sin(q.t * 2.2) * 0.07; if (q.t > 0.5 && Math.hypot(q.x - J.x, q.z - J.z) < 1.5) { this.group.remove(q.m); this.drops.splice(i, 1); MV.ganarSemilla(q.e, true); } }
       if (!this.gnomo.visto && Math.hypot(this.gnomo.x - J.x, this.gnomo.z - J.z) < 1.3) { this.gnomo.visto = true; this.anima(this.gnomo.m, 'rebota'); MV.hallarGnomo(this); }
       if (this.pc) { const t = MV.uni.t.value, f = this.avance() >= 0.999, dx = J.x - this.cliente.x, dz = J.z - this.cliente.z, ce = Math.hypot(dx, dz) < 7; let a = ce ? Math.atan2(dx, dz) + PI / 2 : 0; a = MV.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.2, 1.2); this._mi = (this._mi || 0) + (a - (this._mi || 0)) * Math.min(1, dt * 4); this.pc.pose({ vel: 0, t, mira: [0.06, this._mi], giro: this._mi * 0.35, saluda: f || ce && Math.hypot(dx, dz) > 3.5 && t % 9 < 2 }); }
-      this._rem = (this._rem || 0) + dt; if (this._rem > 0.6) { this._rem = 0; ['pasto', 'hojas', 'siembra'].forEach(k => this.remate(k)); }
+      this._rem = (this._rem || 0) + dt; if (this._rem > 0.6) { this._rem = 0; ['maleza', 'pasto', 'hojas', 'flores', 'siembra', 'riego'].forEach(k => this.remate(k)); }
     }
     // ---- guardar a medias
     guardar() {

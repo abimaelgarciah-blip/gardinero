@@ -23,7 +23,9 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 - **Fases.** Cada jardín se trabaja en orden: limpieza (maleza, hojas, árboles secos), forma (pasto y arbustos) y vida (sembrar, plantar y regar). Cerrar una fase da un bono.
 - **Viajar cuesta.** Para pasar al siguiente mundo hay que terminar el gran encargo, subir las 8 herramientas al siguiente nivel y pagar una licencia. El dinero de las etapas no alcanza: se completa con encargos rápidos, que se renuevan siempre.
 - **8 herramientas, 6 niveles.** Podadora, rastrillo, sembradora y regadera trabajan al caminar; las demás, al mantener presionado.
-- **Corte a la medida.** Cada podadora corta sólo la franja de su plato, de 60 cm a 1.5 m, y gira como una máquina de verdad.
+- **Corte a la medida.** Cada podadora corta sólo la franja de su plato, de 69 cm a 1.72 m.
+- **Poda por carriles.** Con la podadora, las cuatro direcciones van en línea recta y doblan a 90° sobre el plato. Al cambiar de sentido se alinea sola con la franja que sigue, rodea árboles y arbustos, y la cámara queda quieta y derecha.
+- **Remate al 95 %.** Césped, hojas, siembra, riego, maleza y flores se completan solos al llegar al 95 %. Los arbustos y los árboles se terminan a mano.
 - **Poda detallada.** La cámara se acerca al arbusto, eliges la forma (la que pidió el cliente, esfera, cubo o cono) y recortas lo que sobresale. No se puede fallar. En Ajustes se cambia por la poda de un clic.
 - **Estrellas.** Se puede cobrar desde 75 % (1 estrella, 65 % del pago), 93 % (2, 85 %) o 100 % (3, pago completo y 10 % de propina). Repetir un jardín paga 60 %.
 - **Mochila.** El trabajo junta desechos; al descargarlos en la camioneta dan dinero y composta.
@@ -39,6 +41,7 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 | `js/plantas.js`, `js/casas.js`, `js/gente.js`, `js/objetos.js` | Árboles y flores, casas y mobiliario, personas, herramientas y robots |
 | `js/jardin.js`, `js/vivero.js` | Los jardines de los clientes y tu vivero |
 | `js/juego.js` | Cámara, controles, jugador, ayudante y partida guardada |
+| `js/carril.js` | La poda del césped por carriles: rumbo recto, vueltas a 90° y alineación con la franja |
 | `js/poda.js` | La poda detallada de arbustos: cámara, tijeras y formas |
 | `js/ui.js`, `css/estilo.css` | Interfaz |
 | `js/audio.js` | Ambientes y pasos grabados; avisos y música generados en vivo |

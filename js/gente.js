@@ -48,7 +48,13 @@
       this.BB = [5, 8].map(i => { const u = H[i + 1].clone().sub(H[i]).normalize(), l = H[i + 2].clone().sub(H[i + 1]).normalize(), n = V().crossVectors(u, l).normalize(); return [base(u, n).invert(), base(l, n).invert()]; }); this.BP = [11, 15].map(i => [base(H[i + 1].clone().sub(H[i]), X).invert(), base(H[i + 2].clone().sub(H[i + 1]), X).invert()]); this.esc = 1; this.pasoP = 0;
       if (o.gorro) this.ponGorro(o.gorro); this.pose({ vel: 0, t: 0 });
     }
-    ponGorro(g) { const D = this.D; g.position.set(0, D.alto - D.H[4].y, -0.012); this.b[4].add(g); }
+    ponGorro(g) {
+      const D = this.D, ce = g.userData.ce; g.position.set(0, D.alto - D.H[4].y, ce ? 0.009 : -0.012); this.b[4].add(g); if (!ce) return;
+      // una gorra ceñida aplasta el pelo que queda debajo
+      if (!D.peloG) { const q = D.partes.find(p => p.k === 'pelo'); if (!q) return; const n = D.peloG = q.g.clone(), a = n.attributes.position, s = g.scale, cy = D.alto, cz = D.H[4].z + 0.009; n.userData.fija = true;
+        for (let i = 0; i < a.count; i++) { let x = a.getX(i) / s.x, y = (a.getY(i) - cy) / s.y, z = (a.getZ(i) - cz) / s.z; if (y < -0.083) continue; y = Math.min(y, 0.018); let k = 1; while (k < ce.length - 1 && ce[k][0] < y) k++; const u = MV.clamp((y - ce[k - 1][0]) / (ce[k][0] - ce[k - 1][0]), 0, 1), R = MV.lerp(ce[k - 1][1], ce[k][1], u) - 0.006, r = Math.hypot(x, z); if (r > R) { x *= R / r; z *= R / r; } a.setXYZ(i, x * s.x, y * s.y + cy, z * s.z + cz); } }
+      this.g.children.forEach(m => { if (m.isSkinnedMesh && m.geometry === D.partes.find(p => p.k === 'pelo').g) m.geometry = D.peloG; });
+    }
     cuelga(i, o) { this.b[i].add(o); }
     // Cadena de dos huesos: raíz i, meta t, codo o rodilla hacia pole
     cad(i, L, B, t, pole, lat) {

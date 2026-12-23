@@ -6,7 +6,7 @@
   const j = MV.j = { x: 0, z: 0, y: 0, vy: 0, dir: 0, vel: 0, paso: 0, herr: 'podadora', sw: 0, enf: 0, obj: null };
   MV.mundo = null; MV.job = null; MV.p = null; MV.tactil = matchMedia('(pointer: coarse)').matches;
   let esc, cam, lluvia, anillo, marcas, jug, per, mHerr, mMoch, pet, reloj, corriendo = false, pausado = false, orbita = null, rastreo = 0, ultG = 0;
-  const camara = { yaw: 0, pitch: 0.36, d: 6.4, dA: 6.4 };
+  const camara = { yaw: 0, pitch: 0.36, d: 6.4, dA: 6.4, k: 0 };
 
   // ------------------------------------------------------------ partida
   MV.guardar = function () {
@@ -133,7 +133,7 @@
 
   // ------------------------------------------------------------ cambio de mundo
   function ponerMundo(m) {
-    MV.Poda.cancelar(); if (MV.mundo) { esc.remove(MV.mundo.group); MV.mundo.destruir(); par.forEach(p => p.v = Math.min(p.v, 0.001)); } MV.mundo = m; esc.add(m.group); j.x = m.inicio[0]; j.z = m.inicio[1]; j.y = 0; j.dir = PI; j.vel = j.vg = j.real = 0; MV.ritmo(false); camara.yaw = 0; camara.pitch = 0.36; MV.zona = null; orbita = null; rastreo = 0; marcas.count = 0; MV._mk = null; MV.ponerClima(m.clima); if (pet) { pet.x = j.x - 1.4; pet.z = j.z + 0.6; pet.obj = null; } usar = usarTac = false; for (const k in tec) tec[k] = false;
+    MV.Poda.cancelar(); if (MV.mundo) { esc.remove(MV.mundo.group); MV.mundo.destruir(); par.forEach(p => p.v = Math.min(p.v, 0.001)); } MV.mundo = m; esc.add(m.group); j.x = m.inicio[0]; j.z = m.inicio[1]; j.y = 0; j.dir = PI; j.vel = j.vg = j.real = 0; MV.ritmo(false); MV.Carril.suelta(); camara.yaw = camara.k = 0; camara.pitch = 0.36; MV.zona = null; orbita = null; rastreo = 0; marcas.count = 0; MV._mk = null; MV.ponerClima(m.clima); if (pet) { pet.x = j.x - 1.4; pet.z = j.z + 0.6; pet.obj = null; } usar = usarTac = false; for (const k in tec) tec[k] = false;
   }
   MV.irVivero = function () { MV.job = null; MV.p.curso = null; ponerMundo(new MV.Vivero()); ponerHerr(); vestir(); MV.ui.mundo(); MV.guardar(); };
   MV.irTrabajo = function (id, curso) {
@@ -158,24 +158,27 @@
   // ------------------------------------------------------------ bucle
   function moverJugador(dt) {
     let ix = 0, iz = 0; if (tec.KeyW || tec.ArrowUp) iz -= 1; if (tec.KeyS || tec.ArrowDown) iz += 1; if (tec.KeyA || tec.ArrowLeft) ix -= 1; if (tec.KeyD || tec.ArrowRight) ix += 1; if (pal.id !== null) { ix += pal.dx; iz += pal.dy; }
-    let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; } if (l < 0.12) l = 0; const n = MV.p.herr[j.herr], poda = MV.mundo.esJardin && j.herr === 'podadora', monta = j.pose === 'monta', cs = Math.cos(camara.yaw), sn = Math.sin(camara.yaw), wx = ix * cs + iz * sn, wz = -ix * sn + iz * cs;
-    if (l) j.rumbo = Math.atan2(wx, wz); if (j.ritmo) { if (!l) l = 1; if (j.rumbo === undefined) j.rumbo = j.dir; } // paso continuo: sigue solo en el último rumbo
-    // Se avanza hacia donde mira el cuerpo. Con una máquina el giro es gradual y se frena en las vueltas cerradas.
-    let q = 0; if (l) { q = j.rumbo - j.dir; q = Math.atan2(Math.sin(q), Math.cos(q)); } const gm = poda ? MV.GIRO_PODA[n - 1] : 6.5, vg = MV.clamp(q * (poda ? 3.2 : 9), -gm, gm); j.vg = (j.vg || 0) + (vg - (j.vg || 0)) * Math.min(1, dt * (poda ? 6 : 14));
-    const fr = !l ? 1 : poda ? MV.clamp(Math.cos(q) * 1.25 - 0.1, monta ? 0.4 : 0.08, 1) : MV.clamp(0.4 + 0.65 * Math.cos(q), 0.25, 1), vMax = MV.paso1(MV.p.equipo.botas, poda ? 'podadora' : '', n) * l * fr; j.vel += (vMax - j.vel) * Math.min(1, dt * (poda ? 3.5 : 7)); if (j.vel < 0.02) j.vel = 0;
-    const x0 = j.x, z0 = j.z, D = poda && mHerr ? mHerr.userData.h : null, ad = D ? monta ? 0.9 : AD : 0, eje = D && !monta ? AD * 0.95 : 0, a0 = j.dir; j.dir += j.vg * dt; if (eje) { j.x += (Math.sin(a0) - Math.sin(j.dir)) * eje; j.z += (Math.cos(a0) - Math.cos(j.dir)) * eje; } // el jugador rodea a la podadora
-    j.x += Math.sin(j.dir) * j.vel * dt; j.z += Math.cos(j.dir) * j.vel * dt; choque(j, 0.4); if (D) { _k.x = j.x + Math.sin(j.dir) * ad; _k.z = j.z + Math.cos(j.dir) * ad; const kx = _k.x, kz = _k.z; choque(_k, monta ? 0.3 : 0.22); j.x += _k.x - kx; j.z += _k.z - kz; choque(j, 0.3); }
-    const dr = Math.hypot(j.x - x0, j.z - z0), vr = Math.min(j.vel + 0.8, dr / dt); j.real = (j.real || 0) + (vr - (j.real || 0)) * Math.min(1, dt * 10); if (j.ritmo && j.vel > 0.5 && j.real < 0.12) { j.topa = (j.topa || 0) + dt; if (j.topa > 0.8) MV.ritmo(false); } else j.topa = 0;
+    let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; } if (l < 0.12) l = ix = iz = 0; const n = MV.p.herr[j.herr], poda = MV.mundo.esJardin && j.herr === 'podadora' && !!mHerr, monta = j.pose === 'monta', x0 = j.x, z0 = j.z; let vr;
+    if (poda) vr = MV.Carril.paso(dt, j, { ix, iz, l, dedo: pal.id !== null, vel: MV.paso1(MV.p.equipo.botas, 'podadora', n), ancho: MV.PLATO[n - 1][0], ad: alPlato(), monta, choque });
+    else {
+      MV.Carril.suelta(); j.atras = false; const cs = Math.cos(camara.yaw), sn = Math.sin(camara.yaw), wx = ix * cs + iz * sn, wz = -ix * sn + iz * cs; if (l) j.rumbo = Math.atan2(wx, wz); if (j.ritmo) { if (!l) l = 1; if (j.rumbo === undefined) j.rumbo = j.dir; } // paso continuo: sigue solo en el último rumbo
+      // Se avanza hacia donde mira el cuerpo, frenando un poco en las vueltas cerradas.
+      let q = 0; if (l) { q = j.rumbo - j.dir; q = Math.atan2(Math.sin(q), Math.cos(q)); } const vg = MV.clamp(q * 9, -6.5, 6.5); j.vg = (j.vg || 0) + (vg - (j.vg || 0)) * Math.min(1, dt * 14);
+      const fr = !l ? 1 : MV.clamp(0.4 + 0.65 * Math.cos(q), 0.25, 1), vMax = MV.paso1(MV.p.equipo.botas, '', n) * l * fr; j.vel += (vMax - j.vel) * Math.min(1, dt * 7); if (j.vel < 0.02) j.vel = 0;
+      j.dir += j.vg * dt; j.x += Math.sin(j.dir) * j.vel * dt; j.z += Math.cos(j.dir) * j.vel * dt; choque(j, 0.4); vr = Math.hypot(j.x - x0, j.z - z0) / dt;
+    }
+    const av = vr; vr = Math.min(j.vel + 0.8, Math.hypot(j.x - x0, j.z - z0) / dt); j.real = (j.real || 0) + (vr - (j.real || 0)) * Math.min(1, dt * 10); if (j.ritmo && j.vel > 0.5 && av < 0.12) { j.topa = (j.topa || 0) + dt; if (j.topa > 0.8) MV.ritmo(false); } else j.topa = 0;
     if (j.y > 0 || j.vy > 0) { j.vy -= 11.5 * dt; j.y = Math.max(0, j.y + j.vy * dt); if (j.y === 0) j.vy = 0; }
-    if (j.y === 0) j.ciclo = per.ciclo(j.real * dt, j.real); const pp = Math.floor(j.ciclo * 2); if (pp !== j._pp && j.real > 0.6) { j._pp = pp; if (!monta) MV.audio.fx('paso'); }
+    if (j.y === 0) j.ciclo = per.ciclo(j.real * dt * (j.atras ? -1 : 1), j.real); const pp = Math.floor(j.ciclo * 2); if (pp !== j._pp && j.real > 0.6) { j._pp = pp; if (!monta) MV.audio.fx('paso'); }
   }
   MV.ritmo = function (v) { j.ritmo = v === undefined ? !j.ritmo : v; if (j.ritmo) j.rumbo = j.dir; const b = $('#b-ritmo'); if (b) b.setAttribute('aria-pressed', !!j.ritmo); };
-  const AD = 1.62, _k = { x: 0, z: 0 }; // distancia del jugador al plato de corte
+  const AD = 1.62, alPlato = () => j.pose === 'monta' ? mHerr.userData.h.ad : AD; // distancia del jugador al plato de corte
+  MV.herramientaAd = alPlato;
   function trabajar(dt) {
     const g = MV.mundo; if (!g.esJardin || MV.job.cobrado) { MV.audio.motor(0, 0); anillo.visible = false; return; }
     const h = MV.herr[j.herr], n = MV.p.herr[j.herr], fx = Math.sin(j.dir), fz = Math.cos(j.dir), act = usar || usarTac || toque, D = mHerr && mHerr.userData.h, chorro = h.id === 'regadera' || h.id === 'semillas' && n === 5 || h.id === 'semillas' && n === 6; j.enf -= dt; toque = false; let trab = 0; if (!D) return;
     if (h.modo === 'suelo') {
-      const pl = h.id === 'podadora' ? MV.PLATO[n - 1] : null, R = MV.alcance(h.id, n), ad = pl ? (j.pose === 'monta' ? D.ad : AD) : h.id === 'regadera' || h.id === 'rastrillo' && n > 3 ? 1.2 + R * 0.55 : 0.9 + R * 0.35, x = j.x + fx * ad, z = j.z + fz * ad, c = pl ? g.podar(x, z, fx, fz, pl[0], pl[1]) : g.suelo(h.id, x, z, R, fx, fz);
+      const pl = h.id === 'podadora' ? MV.PLATO[n - 1] : null, R = MV.alcance(h.id, n), ad = pl ? alPlato() : h.id === 'regadera' || h.id === 'rastrillo' && n > 3 ? 1.2 + R * 0.55 : 0.9 + R * 0.35, x = j.x + fx * ad, z = j.z + fz * ad, c = pl ? g.podar(x, z, fx, fz, pl[0], pl[1]) : g.suelo(h.id, x, z, R, fx, fz);
       if (c >= 1) { MV.audio.fx({ podadora: 'corte', rastrillo: 'hojas', semillas: 'hojas', regadera: 'agua' }[h.id]); trab = 1; }
       j.lata = (j.lata || 0) - dt; j.riega = Math.max(0, (j.riega || 0) - dt); if (c >= 1 || act || h.id === 'regadera' && j.vel > 0.5 && g.abierta('riego')) j.riega = 0.35;
       if (j.lata < 0 && j.riega > 0 && (chorro && D.chorro || D.sopla)) { j.lata = 0.03; _p.set(...(D.chorro || [0, -0.02, 0.8])); jug.updateMatrixWorld(true); mHerr.localToWorld(_p); const v = 2.2 + n * 0.45; if (h.id === 'regadera') { MV.part.emite(_p.x, _p.y, _p.z, '', n < 3 ? 5 : 6 + n, 0.5 + n * 0.12, [fx * v * (n < 3 ? 0.45 : 1), fz * v * (n < 3 ? 0.45 : 1), n < 3 ? 0.3 : 0.7], 2); MV.audio.agua(1); } else if (h.id === 'semillas') MV.part.emite(_p.x, _p.y, _p.z, '#8fae5c', 3, 0.7, [fx * v, fz * v]); else if (Math.random() < 0.4) MV.part.emite(_p.x, 0.12, _p.z, '#a89a6a', 1, 0.6, [fx * v * 1.6, fz * v * 1.6], 1); }
@@ -209,11 +212,14 @@
   const _o = new T.Vector3(), _d = new T.Vector3();
   function moverCamara(dt) {
     const m = MV.mundo; if (orbita) { orbita.a += dt * (calmado ? 0 : 0.11); const a = Math.sin(orbita.a) * 0.42, R = m.H / 2 + (cam.aspect < 0.8 ? 10 : 6.5); cam.position.set(m.gx * 0.5 + Math.sin(a) * R, cam.aspect < 0.8 ? 5.2 : 3.6, Math.cos(a) * R); cam.lookAt(m.gx * 0.5, 1.1, -m.H * 0.08); cam.updateMatrixWorld(); if (m.copas) m.copas.forEach(t => t.userData.hojas.material.userData.fade.value = 0); return; }
-    let d = camara.d * (j.pose === 'monta' ? 1.18 : 1) * (cam.aspect < 0.8 ? 1.12 : 1); _o.set(j.x, j.y * 0.4 + 1.3, j.z); _d.set(Math.sin(camara.yaw) * Math.cos(camara.pitch), Math.sin(camara.pitch), Math.cos(camara.yaw) * Math.cos(camara.pitch));
+    let d = camara.d * (j.pose === 'monta' ? 1.18 : 1) * (cam.aspect < 0.8 ? 1.12 : 1), pit = camara.pitch; const poda = corriendo && m.esJardin && j.herr === 'podadora' && !!mHerr; camara.k += ((poda ? 1 : 0) - camara.k) * Math.min(1, dt * 3.5); _o.set(j.x, j.y * 0.4 + 1.3, j.z);
+    if (poda) { const y = MV.Carril.cuarto(camara.yaw); if (!Object.keys(ded).length) camara.yaw += (y - camara.yaw) * Math.min(1, dt * 5); } // podando, la cámara queda quieta, derecha y un poco más alta
+    if (camara.k > 0.002) { const k = camara.k, a = poda ? camara.a = alPlato() : camara.a || 0; _o.x += Math.sin(j.dir) * a * k; _o.z += Math.cos(j.dir) * a * k; _o.y -= 0.35 * k; pit = MV.lerp(pit, Math.max(pit, 0.66), k); d *= 1 + 0.24 * k; }
+    _d.set(Math.sin(camara.yaw) * Math.cos(pit), Math.sin(pit), Math.cos(camara.yaw) * Math.cos(pit));
     const b = m.casaBox; if (b) { let t0 = 0, t1 = d; const lo = [b[0] - 0.3, 0, b[1] - 0.3], hi = [b[2] + 0.3, b[4], b[3] + 0.3], O = [_o.x, _o.y, _o.z], D = [_d.x, _d.y, _d.z]; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-5) { if (O[i] < lo[i] || O[i] > hi[i]) t1 = -1; continue; } const a = (lo[i] - O[i]) / D[i], c = (hi[i] - O[i]) / D[i]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } if (t0 < t1 && t0 > 0.1) d = Math.max(1.6, t0 - 0.2); }
     camara.dA += (d - camara.dA) * Math.min(1, dt * (d < camara.dA ? 14 : 4)); cam.position.copy(_o).addScaledVector(_d, camara.dA); if (cam.position.y < 0.35) cam.position.y = 0.35; cam.lookAt(_o); cam.updateMatrixWorld();
     if (m.copas) m.copas.forEach(t => { // la copa entre la cámara y tú se desvanece
-      const c = cam.position, bx = j.x - c.x, bz = j.z - c.z, L = bx * bx + bz * bz || 1, u = MV.clamp(((t.position.x - c.x) * bx + (t.position.z - c.z) * bz) / L, 0, 0.92), q = Math.hypot(c.x + bx * u - t.position.x, c.z + bz * u - t.position.z), y = c.y + (1.3 - c.y) * u, f = t.userData.hojas.material.userData.fade, tapa = q < t.userData.R * 0.95 && y > t.userData.alto * 0.16; f.value += ((tapa ? 0.86 : 0) - f.value) * Math.min(1, dt * 8); if (f.value < 0.01) f.value = 0; });
+      const c = cam.position, f = t.userData.hojas.material.userData.fade, tapa = [0, camara.k > 0.3 ? camara.a : 0].some((a, i) => { if (i && !a) return false; const bx = j.x + Math.sin(j.dir) * a - c.x, bz = j.z + Math.cos(j.dir) * a - c.z, L = bx * bx + bz * bz || 1, u = MV.clamp(((t.position.x - c.x) * bx + (t.position.z - c.z) * bz) / L, 0, 0.92), q = Math.hypot(c.x + bx * u - t.position.x, c.z + bz * u - t.position.z), y = c.y + (1.3 - c.y) * u; return q < t.userData.R * 0.95 && y > t.userData.alto * 0.16; }); f.value += ((tapa ? 0.86 : 0) - f.value) * Math.min(1, dt * 8); if (f.value < 0.01) f.value = 0; });
   }
   let lentos = 0, cuadros = 0, hudT = 0;
   function cuadro(ahora) {
