@@ -211,7 +211,7 @@
       if (m) return m; const k = this.ix(x, z); if (k < 0) return null; const t = this.tipo[k], h = this.hoja[k] ? 'rastrillo' : t === ALTO ? 'podadora' : t === TIERRA ? 'semillas' : t === SEMBRADO ? 'regadera' : null; return h && ab(h) ? h : null;
     }
     golpe(o, dano) {
-      const Q = MV.part, fx = MV.audio.fx; o.hp -= dano; o.sac = 1;
+      const Q = MV.part, fx = MV.audio.fx; o.hp -= dano; if (o.hp <= o.hp0 * 0.05) o.hp = 0; o.sac = 1;
       if (o.k === 'maleza') { fx('raiz'); Q.emite(o.x, 0.15, o.z, '#6b4a34', 6, 1.9); if (o.hp <= 0) { fx('pop'); Q.emite(o.x, 0.4, o.z, '#7d8f45', 7, 2.3); MV.desecho(3); this.anima(o.m, 'sale'); this.sumar('maleza', 1, o.x, o.z); } }
       if (o.k === 'arbusto') { fx('tijera'); const v = Math.max(0, o.hp / o.hp0); o.m.userData.crece(v); const a = Math.random() * 6.3; Q.emite(o.x + Math.cos(a) * 0.5, 0.5 + Math.random() * 0.8, o.z + Math.sin(a) * 0.5, VERDE[this.z], 9, 2, null, 1); if (o.hp <= 0) this.podado1(o); }
       if (o.k === 'arbol') {
@@ -221,7 +221,7 @@
       if (o.k === 'flor') { fx('raiz'); Q.emite(o.x, 0.35, o.z, '#5d4030', 5, 1.7); if (o.hp <= 0) { o.est = 1; this.verFlor(o); fx('pop'); this.sumar('flores', 1, o.x, o.z); } }
     }
     anima(m, tipo, fin, espera) { this.anim.push({ m, tipo, t: -(espera || 0), fin, e: m.scale.clone(), y: m.position.y }); }
-    // Al 95 % la tarea se completa sola: nadie busca la última hojita. Los arbustos y los árboles se terminan a mano.
+    // Al 95 % la tarea se completa sola: nadie busca la última hojita. Cada arbusto, árbol, maleza o flor también cede al 95 % de su propio trabajo (ver golpe).
     remate(tarea) {
       const f = this.tot[tarea] - this.hecho[tarea]; if (!f || !this.abierta(tarea) || f > Math.max({ pasto: 6, hojas: 6, siembra: 6 }[tarea] || 0, this.tot[tarea] * 0.05 + 1e-6)) return;
       const suelo = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA], riego: ['regadera', k => this.tipo[k] === SEMBRADO] }[tarea], ob = this.objs.filter(o => tarea === 'maleza' ? o.k === 'maleza' && o.hp > 0 : o.k === 'flor' && o.est === { flores: 0, riego: 1 }[tarea]);

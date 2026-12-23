@@ -25,7 +25,7 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 - **8 herramientas, 6 niveles.** Podadora, rastrillo, sembradora y regadera trabajan al caminar; las demás, al mantener presionado.
 - **Corte a la medida.** Cada podadora corta sólo la franja de su plato, de 69 cm a 1.72 m.
 - **Poda por carriles.** Con la podadora, las cuatro direcciones van en línea recta y doblan a 90° sobre el plato. Al cambiar de sentido se alinea sola con la franja que sigue, rodea árboles y arbustos, y la cámara queda quieta y derecha.
-- **Remate al 95 %.** Césped, hojas, siembra, riego, maleza y flores se completan solos al llegar al 95 %. Los arbustos y los árboles se terminan a mano.
+- **Remate al 95 %.** Todas las tareas se completan solas al llegar al 95 %. En arbustos y árboles, que son pocos, la regla vale para cada uno: al 95 % de su forma o de su corte queda listo.
 - **Poda detallada.** La cámara se acerca al arbusto, eliges la forma (la que pidió el cliente, esfera, cubo o cono) y recortas lo que sobresale. No se puede fallar. En Ajustes se cambia por la poda de un clic.
 - **Estrellas.** Se puede cobrar desde 75 % (1 estrella, 65 % del pago), 93 % (2, 85 %) o 100 % (3, pago completo y 10 % de propina). Repetir un jardín paga 60 %.
 - **Mochila.** El trabajo junta desechos; al descargarlos en la camioneta dan dinero y composta.
