@@ -122,6 +122,8 @@
       if (pide('siembra')) for (let i = 0; i < t.parches; i++) { const p = this.lugar(1.2, 60) || this.hueco(); if (!p) break; const R = 1.4 + r() * 1.1; this.enRadio(p[0], p[1], R, k => { if (this.tipo[k] === ALTO && r() < 0.95) this.tipo[k] = TIERRA; }); }
       if (pide('hojas')) for (let i = 0; i < t.hojas; i++) { const s = this.sombras[i % Math.max(1, this.sombras.length)], p = s && i < this.sombras.length ? [s[0] + (r() - 0.5), s[1] + (r() - 0.5)] : this.lugar(0.8, 60) || this.hueco(); if (!p) break; this.enRadio(p[0], p[1], 1.5 + r() * 1.0, k => { if (this.tipo[k] === ALTO && r() < 0.88) { this.tipo[k] = CORTO; this.hoja[k] = 1; } }); }
       if (pide('maleza')) for (let i = 0; i < t.maleza; i++) { const p = this.lugar(0.35, 60); if (!p) break; this.objs.push({ k: 'maleza', x: p[0], z: p[1], r: 0.4 }); this.ocupC.push([p[0], p[1], 0.55]); }
+      // los pasillos angostos entre la casa y la cerca ya vienen podados: ahí no cabe maniobrar
+      const cb = this.casaBox; if (cb) { const a = cb[0] + W / 2 < 2.4, b = W / 2 - cb[2] < 2.4, c = cb[1] + H / 2 < 2.4; for (let k = 0; k < this.N; k++) { if (this.tipo[k] !== ALTO) continue; const x = this.cx(k), zz = this.cz(k), eX = x > cb[0] - 0.4 && x < cb[2] + 0.4, eZ = zz < cb[3] + 0.1; if (c && zz < cb[1] && eX || a && eZ && x < cb[0] || b && eZ && x > cb[2] || c && zz < cb[1] && (a && x < cb[0] || b && x > cb[2])) this.tipo[k] = CORTO; } }
       if (!pide('pasto')) for (let k = 0; k < this.N; k++) if (this.tipo[k] === ALTO) { this.tipo[k] = CORTO; this.raya[k] = Math.floor((k % this.nx) / 2) % 2; }
       // flores: huecos por plantar o plantas marchitas
       const h = []; this.camas.forEach(c => { const nx = Math.max(1, Math.floor((c[2] - 0.3) / 0.62)), nz = Math.max(1, Math.floor((c[3] - 0.3) / 0.62)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) h.push([c[0] + (i - (nx - 1) / 2) * 0.62, c[1] + (j - (nz - 1) / 2) * 0.62]); });
@@ -221,7 +223,7 @@
     anima(m, tipo, fin, espera) { this.anim.push({ m, tipo, t: -(espera || 0), fin, e: m.scale.clone(), y: m.position.y }); }
     // Con muy poco pendiente, el resto del suelo se completa solo: nadie busca la última hojita.
     remate(tarea) {
-      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || f > Math.max(5, this.tot[tarea] * 0.025) || !this.abierta(tarea)) return; const q = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA] }[tarea]; for (let k = 0; k < this.N; k++) if (q[1](k)) tarea === 'pasto' ? this.podado(k) : this.suelo(q[0], this.cx(k), this.cz(k), 0.4, 0, 1);
+      const f = this.tot[tarea] - this.hecho[tarea]; if (!f || f > Math.max(6, this.tot[tarea] * 0.04) || !this.abierta(tarea)) return; const q = { pasto: ['podadora', k => this.tipo[k] === ALTO], hojas: ['rastrillo', k => this.hoja[k]], siembra: ['semillas', k => this.tipo[k] === TIERRA] }[tarea]; for (let k = 0; k < this.N; k++) if (q[1](k)) tarea === 'pasto' ? this.podado(k) : this.suelo(q[0], this.cx(k), this.cz(k), 0.4, 0, 1);
     }
     avance() { let s = 0, w = 0; for (const k in this.tot) if (this.tot[k]) { const p = { pasto: 3, arbustos: 2, arboles: 1.5 }[k] || 1; w += p; s += p * this.hecho[k] / this.tot[k]; } return w ? s / w : 1; }
     faltantes(h) { // puntos pendientes de una herramienta, para el rastreador

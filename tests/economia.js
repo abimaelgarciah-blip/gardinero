@@ -20,7 +20,7 @@ antes.slice(1).forEach((n, i) => assert(n >= 2 && n <= 12, 'viajar al mundo ' + 
 assert.strictEqual(jardines, 54); assert.strictEqual(MV.ESPECIES.length, 36); assert.strictEqual(new Set(MV.ESPECIES.map(e => e.id)).size, 36);
 // partidas viejas
 assert.strictEqual(MV.migrar({ v: 9 }), null); const m = MV.migrar({ v: 1, monedas: 5, hechos: { '0-0': 3, '0-1': 2, '0-2': 3, '1-0': 1 }, gorro: 'corona', gorros: ['paja', 'corona'] });
-assert.strictEqual(m.herr.pala, 1); assert.strictEqual(m.v, 2); assert.strictEqual(m.monedas, 5); assert(m.hechos['0-8'] && m.licencias[1] && m.hechos['1-1'] && !m.hechos['1-2']); assert.strictEqual(m.gorro, 'safari'); assert.strictEqual(MV.migrar(JSON.parse(JSON.stringify(m))).hechos['0-8'], 3);
+assert.strictEqual(m.herr.pala, 1); assert.strictEqual(m.v, 2); assert.strictEqual(m.monedas, 5); assert(m.hechos['0-8'] && m.licencias[1] && m.hechos['1-1'] && !m.hechos['1-2']); assert.strictEqual(m.gorro, 'gorra'); assert(m.gorros.includes('safari') && m.overoles.includes('verde')); m.gorro = 'safari'; assert.strictEqual(MV.migrar(JSON.parse(JSON.stringify(m))).gorro, 'safari'); assert.strictEqual(MV.migrar(JSON.parse(JSON.stringify(m))).hechos['0-8'], 3);
 for (const t of Object.keys(MV.TAREAS)) assert(MV.faseDe(t) >= 0);
 const cuenta = [0, 0, 0, 0, 0, 0], a = MV.rng(1); for (let i = 0; i < 20000; i++) cuenta[MV.sortearEspecie(0, a, 0).r]++;
 assert(cuenta.every((n, i) => !i || n < cuenta[i - 1]) && cuenta[5] > 0, 'rarezas fuera de orden ' + cuenta);

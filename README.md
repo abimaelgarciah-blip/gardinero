@@ -14,6 +14,8 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 | Cambiar herramienta | 1 a 8 | Tocar la barra |
 | Interactuar | E | Tocar el aviso |
 | Ver lo que falta | Q | Lupa |
+| Paso continuo (caminar sin sostener la tecla) | C | Botón de las flechas |
+| Dar forma a un arbusto | Clic y arrastrar corta; arrastrar fuera, A o D lo gira; Esc sale | Arrastrar corta; arrastrar fuera lo gira |
 
 ## Cómo funciona
 
@@ -21,6 +23,8 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 - **Fases.** Cada jardín se trabaja en orden: limpieza (maleza, hojas, árboles secos), forma (pasto y arbustos) y vida (sembrar, plantar y regar). Cerrar una fase da un bono.
 - **Viajar cuesta.** Para pasar al siguiente mundo hay que terminar el gran encargo, subir las 8 herramientas al siguiente nivel y pagar una licencia. El dinero de las etapas no alcanza: se completa con encargos rápidos, que se renuevan siempre.
 - **8 herramientas, 6 niveles.** Podadora, rastrillo, sembradora y regadera trabajan al caminar; las demás, al mantener presionado.
+- **Corte a la medida.** Cada podadora corta sólo la franja de su plato, de 60 cm a 1.5 m, y gira como una máquina de verdad.
+- **Poda detallada.** La cámara se acerca al arbusto, eliges la forma (la que pidió el cliente, esfera, cubo o cono) y recortas lo que sobresale. No se puede fallar. En Ajustes se cambia por la poda de un clic.
 - **Estrellas.** Se puede cobrar desde 75 % (1 estrella, 65 % del pago), 93 % (2, 85 %) o 100 % (3, pago completo y 10 % de propina). Repetir un jardín paga 60 %.
 - **Mochila.** El trabajo junta desechos; al descargarlos en la camioneta dan dinero y composta.
 - **Plantas raras.** 36 especies en 6 rarezas aparecen al trabajar. En el vivero crecen en tiempo real, también con el juego cerrado, y pueden salir en 4 variantes según el clima.
@@ -35,6 +39,7 @@ Abre `index.html` en el navegador. No hay que instalar ni compilar nada. La part
 | `js/plantas.js`, `js/casas.js`, `js/gente.js`, `js/objetos.js` | Árboles y flores, casas y mobiliario, personas, herramientas y robots |
 | `js/jardin.js`, `js/vivero.js` | Los jardines de los clientes y tu vivero |
 | `js/juego.js` | Cámara, controles, jugador, ayudante y partida guardada |
+| `js/poda.js` | La poda detallada de arbustos: cámara, tijeras y formas |
 | `js/ui.js`, `css/estilo.css` | Interfaz |
 | `js/audio.js` | Ambientes y pasos grabados; avisos y música generados en vivo |
 | `js/recursos/`, `js/lib/` | Texturas, personas, sonidos y motor 3D, con sus licencias en `js/lib/LICENCIAS.txt` |

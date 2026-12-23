@@ -69,7 +69,7 @@ var MV = {};
   // cada podadora corta justo lo que mide su plato: [ancho, largo]
   MV.PLATO = [[0.6, 0.3], [0.66, 0.45], [0.76, 0.45], [0.88, 0.5], [1.25, 0.6], [1.5, 0.7]];
   MV.alcance = (id, n) => id === 'podadora' ? MV.PLATO[n - 1][0] / 2 : MV.RADIO[id][n - 1];
-  MV.VEL_PODA = [1.75, 1.85, 2, 2.2, 2.7, 3.2];      // m/s al empujar o montar
+  MV.VEL_PODA = [1.9, 2, 2.15, 2.35, 2.8, 3.3];      // m/s al empujar o montar
   MV.GIRO_PODA = [1.5, 1.55, 1.6, 1.7, 1.25, 1.75];  // rad/s: una máquina no gira en seco
   MV.paso1 = (botas, id, n) => id === 'podadora' ? MV.VEL_PODA[n - 1] * (1 + 0.03 * (botas - 1)) : MV.EQUIPO.botas.val[botas - 1];
   MV.RADIO_TIJERA = [0.13, 0.15, 0.18, 0.2, 0.24, 0.29]; // metros que abarca cada corte en la poda detallada
@@ -312,7 +312,7 @@ var MV = {};
       for (let z = 0; z < 6; z++) { const e = [0, 1, 2, 3].map(j => v[z + '-' + j]).filter(Boolean); if (!e.length) break; if (z) r.licencias[z] = 1; const n = e.length >= 3 ? 9 : e.length * 2; for (let j = 0; j < n; j++) h[z + '-' + j] = Math.min(3, Math.max(...e)); if (e.length < 3) break; }
       r.hechos = h; r.misiones = []; r.gnomos = {}; const G = { flores: 'pescador', copa: 'panama', corona: 'safari' }; r.gorros = (r.gorros || []).map(g => G[g] || g); r.gorro = G[r.gorro] || r.gorro;
     }
-    if (d.ropa !== 2) { r.ropa = 2; r.gorros = [...new Set(['gorra', ...(d.gorros || [])])]; r.overoles = [...new Set(['verde', ...(d.overoles || [])])]; r.gorro = 'gorra'; r.overol = 'verde'; } // el uniforme de base ahora es neutro
+    if (d.ropa !== 2) { r.ropa = 2; r.gorros = [...new Set(['gorra', ...(r.gorros || [])])]; r.overoles = [...new Set(['verde', ...(r.overoles || [])])]; r.gorro = 'gorra'; r.overol = 'verde'; } // el uniforme de base ahora es neutro
     if (!isFinite(r.monedas) || r.monedas < 0) r.monedas = 0;
     MV.HERR.forEach(h => r.herr[h.id] = MV.clamp(r.herr[h.id] | 0, 1, MV.NIVEL_MAX));
     ['mochila', 'botas', 'camioneta'].forEach(k => r.equipo[k] = MV.clamp(r.equipo[k] | 0, 1, 6));

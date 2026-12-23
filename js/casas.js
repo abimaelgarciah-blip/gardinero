@@ -71,7 +71,7 @@
       puerta(g, px, p, d / 2 + 0.16, 1.25, 2.5, v === 2 ? 'pintura#8a3b24' : 'madera#6b4a30', { marco: N }); g.cil('cromo#d5d8da', 0.02, 0.02, 1.3, px + 0.42, p + 0.55, d / 2 + 0.3, 10); g.caja('concreto#d9d8d4', 3.6, p, fr, px, 0, d / 2 + fr / 2 + 0.2); g.cil(N, 0.05, 0.05, h, px - s * 2.3, p, d / 2 + fr - 0.35, 12);
       [-1, 1].forEach(k => { g.caja('concreto#8f9090', 0.45, 0.6, 0.45, px + k * 1.35, p, d / 2 + 1.1); rep(16, i => { const a = i * 2.4; g.tubo('hojaV#6f8f58', [[px + k * 1.35, p + 0.58, d / 2 + 1.1], [px + k * 1.35 + Math.cos(a) * 0.16, p + 1, d / 2 + 1.1 + Math.sin(a) * 0.16], [px + k * 1.35 + Math.cos(a) * 0.4, p + 1.12, d / 2 + 1.1 + Math.sin(a) * 0.4]], 0.01, 6, 4); }); }); return { w: w + 1, d, h: 7, px, fr: fr + 0.15 };
     },
-    function (g, v) { // casa japonesa
+    function (g, v) { // colina
       const w = 10.5, d = 6.2, p = 0.55, h = 2.6, px = [0, 1.6, -1.6][v], fr = 1.35, M = ['madera#5e4028', 'madera#3f2d20', 'madera#7a5636'][v], W = 'estuco#efe9da', R = 'pizarra' + ['#8d97a3', '#77706a', '#8a9a94'][v];
       g.caja('roca#bdb8ab', w + 0.2, 0.2, d + 0.2, 0, 0, 0); g.caja(M, w + fr * 1.2, 0.1, d + fr * 2, 0, p - 0.1, 0); rep(Math.floor((w + 1) / 0.2), i => g.caja('madera#2a1d12', 0.012, 0.012, fr, -w / 2 - 0.5 + i * 0.2, p - 0.006, d / 2 + fr / 2)); rep(8, i => [1, -1].forEach(s => g.caja(M, 0.14, p - 0.1, 0.14, -w / 2 + i * w / 7, 0, s * (d / 2 + fr - 0.15))));
       g.caja(W, w, h, d, 0, p, 0); const n = 7, mw = w / n; for (let i = 0; i <= n; i++) g.caja(M, 0.13, h, 0.13, -w / 2 + i * mw, p, d / 2 + 0.02); [0, 1.95, h - 0.14].forEach(y => g.caja(M, w + 0.1, 0.13, 0.12, 0, p + y, d / 2 + 0.02));

@@ -92,6 +92,7 @@
   // ------------------------------------------------------------ controles
   const tec = {}, pal = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, ded = {}; let usar = false, usarTac = false, pellizco = 0;
   MV.ent = { tec, pal };
+  let toque = false; // un toque muy breve cuenta aunque empiece y termine entre dos cuadros
   function controles() {
     const cv = $('#lienzo');
     addEventListener('keydown', e => {
@@ -106,7 +107,7 @@
     cv.addEventListener('pointerdown', e => {
       MV.audio.iniciar(); if (!corriendo) return; document.activeElement && document.activeElement.blur && document.activeElement.blur(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (MV.Poda.activa) { if (e.pointerType === 'touch') MV.ui.modoTactil(true); MV.Poda.baja(e); return; }
       if (e.pointerType === 'touch') { MV.ui.modoTactil(true); if (pal.id === null && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.3) { pal.id = e.pointerId; pal.x = e.clientX; pal.y = e.clientY; pal.dx = pal.dy = 0; MV.ui.palanca(pal.x, pal.y, 0, 0); return; } ded[e.pointerId] = [e.clientX, e.clientY]; return; }
-      MV.ui.modoTactil(false); ded[e.pointerId] = [e.clientX, e.clientY]; if (e.button === 0) usar = true;
+      MV.ui.modoTactil(false); ded[e.pointerId] = [e.clientX, e.clientY]; if (e.button === 0) usar = toque = true;
     });
     cv.addEventListener('pointermove', e => {
       if (MV.Poda.activa) { MV.Poda.mueve(e); return; }
@@ -117,7 +118,8 @@
     });
     const fin = e => { MV.Poda.sube(e); if (e.pointerId === pal.id) { pal.id = null; pal.dx = pal.dy = 0; MV.ui.palanca(null); } delete ded[e.pointerId]; pellizco = 0; if (e.pointerType !== 'touch') usar = false; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
     cv.addEventListener('wheel', e => { e.preventDefault(); if (MV.Poda.activa) { MV.Poda.girar(Math.sign(e.deltaY) * 0.25); return; } camara.d = MV.clamp(camara.d * (1 + Math.sign(e.deltaY) * 0.09), 3, 16); }, { passive: false });
-    const bu = $('#b-usar'); bu.addEventListener('pointerdown', e => { e.preventDefault(); MV.audio.iniciar(); usarTac = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bu.addEventListener(n, () => usarTac = false)); bu.addEventListener('contextmenu', e => e.preventDefault());
+    const bu = $('#b-usar'); bu.addEventListener('pointerdown', e => { e.preventDefault(); MV.audio.iniciar(); usarTac = toque = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => bu.addEventListener(n, () => usarTac = false)); bu.addEventListener('contextmenu', e => e.preventDefault());
+    $('#b-ritmo').addEventListener('click', () => { MV.audio.fx('clic'); MV.ritmo(); });
     $('#b-saltar').addEventListener('pointerdown', e => { e.preventDefault(); saltar(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { MV.guardar(); MV.audio.pausa(); } else { MV.audio.sigue(); reloj = performance.now(); } }); addEventListener('pagehide', MV.guardar);
   }
@@ -127,7 +129,7 @@
   MV.interactuar = function () { const z = MV.zona; if (!z) return; if (z.id === 'poda') { darForma(z.o); return; } MV.audio.fx('clic'); if (z.id === 'camion') MV.descargar(); else if (z.id === 'cliente') { const m = MV.mundo; if (MV.estrellas(m.avance()) > 0) MV.ui.abrir('entregar'); else MV.ui.habla(m.trab.cliente, m.trab.frase); } else if (z.id === 'comprar') { const c = MV.costoParcela(MV.p.nParcelas); if (MV.gastar(c)) { MV.p.nParcelas++; MV.mundo.refrescar(); MV.audio.fx('compra'); MV.guardar(); } else MV.ui.aviso('Te faltan $' + MV.dinero(c - MV.p.monedas)); } else if (z.id === 'parcela') MV.ui.abrir('parcela', z.i); else MV.ui.abrir(z.id); };
 
   // acerca la cámara al arbusto para darle forma a mano
-  function darForma(o) { usar = usarTac = false; for (const k in ded) delete ded[k]; pal.id = null; pal.dx = pal.dy = 0; for (const k in tec) tec[k] = false; MV.ritmo(false); j.vel = j.vg = 0; j.usa = j.sw = 0; if (!MV.Poda.abrir(o)) return; anillo.visible = false; marcas.count = 0; rastreo = 0; }
+  function darForma(o) { usar = usarTac = toque = false; for (const k in ded) delete ded[k]; pal.id = null; pal.dx = pal.dy = 0; for (const k in tec) tec[k] = false; MV.ritmo(false); j.vel = j.vg = 0; j.usa = j.sw = 0; if (!MV.Poda.abrir(o)) return; anillo.visible = false; marcas.count = 0; rastreo = 0; }
 
   // ------------------------------------------------------------ cambio de mundo
   function ponerMundo(m) {
@@ -161,7 +163,7 @@
     // Se avanza hacia donde mira el cuerpo. Con una máquina el giro es gradual y se frena en las vueltas cerradas.
     let q = 0; if (l) { q = j.rumbo - j.dir; q = Math.atan2(Math.sin(q), Math.cos(q)); } const gm = poda ? MV.GIRO_PODA[n - 1] : 6.5, vg = MV.clamp(q * (poda ? 3.2 : 9), -gm, gm); j.vg = (j.vg || 0) + (vg - (j.vg || 0)) * Math.min(1, dt * (poda ? 6 : 14));
     const fr = !l ? 1 : poda ? MV.clamp(Math.cos(q) * 1.25 - 0.1, monta ? 0.4 : 0.08, 1) : MV.clamp(0.4 + 0.65 * Math.cos(q), 0.25, 1), vMax = MV.paso1(MV.p.equipo.botas, poda ? 'podadora' : '', n) * l * fr; j.vel += (vMax - j.vel) * Math.min(1, dt * (poda ? 3.5 : 7)); if (j.vel < 0.02) j.vel = 0;
-    const x0 = j.x, z0 = j.z, D = poda && mHerr ? mHerr.userData.h : null, ad = D ? monta ? 0.9 : AD : 0, eje = D && !monta ? AD * 0.75 : 0, a0 = j.dir; j.dir += j.vg * dt; if (eje) { j.x += (Math.sin(a0) - Math.sin(j.dir)) * eje; j.z += (Math.cos(a0) - Math.cos(j.dir)) * eje; } // el jugador rodea a la podadora
+    const x0 = j.x, z0 = j.z, D = poda && mHerr ? mHerr.userData.h : null, ad = D ? monta ? 0.9 : AD : 0, eje = D && !monta ? AD * 0.95 : 0, a0 = j.dir; j.dir += j.vg * dt; if (eje) { j.x += (Math.sin(a0) - Math.sin(j.dir)) * eje; j.z += (Math.cos(a0) - Math.cos(j.dir)) * eje; } // el jugador rodea a la podadora
     j.x += Math.sin(j.dir) * j.vel * dt; j.z += Math.cos(j.dir) * j.vel * dt; choque(j, 0.4); if (D) { _k.x = j.x + Math.sin(j.dir) * ad; _k.z = j.z + Math.cos(j.dir) * ad; const kx = _k.x, kz = _k.z; choque(_k, monta ? 0.3 : 0.22); j.x += _k.x - kx; j.z += _k.z - kz; choque(j, 0.3); }
     const dr = Math.hypot(j.x - x0, j.z - z0), vr = Math.min(j.vel + 0.8, dr / dt); j.real = (j.real || 0) + (vr - (j.real || 0)) * Math.min(1, dt * 10); if (j.ritmo && j.vel > 0.5 && j.real < 0.12) { j.topa = (j.topa || 0) + dt; if (j.topa > 0.8) MV.ritmo(false); } else j.topa = 0;
     if (j.y > 0 || j.vy > 0) { j.vy -= 11.5 * dt; j.y = Math.max(0, j.y + j.vy * dt); if (j.y === 0) j.vy = 0; }
@@ -171,7 +173,7 @@
   const AD = 1.62, _k = { x: 0, z: 0 }; // distancia del jugador al plato de corte
   function trabajar(dt) {
     const g = MV.mundo; if (!g.esJardin || MV.job.cobrado) { MV.audio.motor(0, 0); anillo.visible = false; return; }
-    const h = MV.herr[j.herr], n = MV.p.herr[j.herr], fx = Math.sin(j.dir), fz = Math.cos(j.dir), act = usar || usarTac, D = mHerr && mHerr.userData.h, chorro = h.id === 'regadera' || h.id === 'semillas' && n === 5 || h.id === 'semillas' && n === 6; j.enf -= dt; let trab = 0; if (!D) return;
+    const h = MV.herr[j.herr], n = MV.p.herr[j.herr], fx = Math.sin(j.dir), fz = Math.cos(j.dir), act = usar || usarTac || toque, D = mHerr && mHerr.userData.h, chorro = h.id === 'regadera' || h.id === 'semillas' && n === 5 || h.id === 'semillas' && n === 6; j.enf -= dt; toque = false; let trab = 0; if (!D) return;
     if (h.modo === 'suelo') {
       const pl = h.id === 'podadora' ? MV.PLATO[n - 1] : null, R = MV.alcance(h.id, n), ad = pl ? (j.pose === 'monta' ? D.ad : AD) : h.id === 'regadera' || h.id === 'rastrillo' && n > 3 ? 1.2 + R * 0.55 : 0.9 + R * 0.35, x = j.x + fx * ad, z = j.z + fz * ad, c = pl ? g.podar(x, z, fx, fz, pl[0], pl[1]) : g.suelo(h.id, x, z, R, fx, fz);
       if (c >= 1) { MV.audio.fx({ podadora: 'corte', rastrillo: 'hojas', semillas: 'hojas', regadera: 'agua' }[h.id]); trab = 1; }
